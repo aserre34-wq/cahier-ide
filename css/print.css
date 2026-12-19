@@ -68,3 +68,4 @@ td img,th img,li img,.sc img,.lab img{display:inline;margin:0}
 p.fig{text-align:center;margin:5pt 0 1pt}
 p.cap{text-align:center;font-size:8.5pt;margin:1pt 0 6pt}
 .pdfobj,.toc,.lb{display:none}
+.fig-pdf{text-align:center;margin:6pt 0;break-inside:avoid}.fig-pdf img{max-width:100%;height:auto}

@@ -160,3 +160,12 @@ footer.bas a{color:var(--gris)}
 .fiche .mode .tst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 .1rem;padding-top:.55rem;border-top:1px dashed var(--bord)}.fiche .mode .tst-l{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#6b6b6b}.fiche .mode .tst .btn{font-size:.85rem;padding:.25rem .7rem}.fiche .mode.ko .badge{background:#fbe5e1;color:#8a2a1c}.fiche .mode.ext .badge{background:#e3ecf8;color:#1d4a85}.fiche .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.6rem}.fiche .tgrid .mode{margin:0}
 .fiche p.ou{color:#c62828;text-align:center;font-weight:800;font-size:1.1rem;letter-spacing:.12em;margin:.9rem 0;padding:0;background:none;border:0}.fiche .ou-i{color:#c62828}
 .card.wide{grid-column:1/-1}.chips.sm .chip{font-size:.8rem;padding:.12rem .6rem}
+/* Mise en page generale (lot 5) : figures du cahier, fil d'Ariane, cartes, lisibilite des fiches */
+.fiche .fig-pdf{text-align:center;margin:1rem 0}.fiche .fig-pdf img{max-width:100%;height:auto;border:1px solid var(--bord);border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:zoom-in}
+.crumb{display:flex;flex-wrap:wrap;gap:.25rem .45rem;align-items:center;margin:.4rem 0 .8rem;padding:.3rem .6rem;background:#f1f6fb;border-radius:8px}.crumb a{text-decoration:none;color:var(--bleu)}.crumb a:hover{text-decoration:underline}.crumb span{color:var(--bleu-f,#1f4d78);font-weight:600}
+h1.page{margin:.6rem 0 1rem;line-height:1.2}
+.fiche{line-height:1.6;max-width:62rem}.fiche h2.ft{margin-top:.4rem}.fiche li{margin:.15rem 0}
+.fiche table{border-collapse:collapse;max-width:100%;display:block;overflow-x:auto}.fiche td,.fiche th{border:1px solid var(--bord);padding:.3rem .5rem}
+.card{transition:box-shadow .15s}.card:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.pdfprev img{max-width:100%;height:auto;border:1px solid var(--bord);margin:.4rem 0;border-radius:4px}
+@media(max-width:640px){.crumb{font-size:.8rem}.fiche{line-height:1.5}}

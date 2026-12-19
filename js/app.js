@@ -65,7 +65,7 @@ function home() {
     <div class="grid">${S.data.parts.map(pt => {
       const cats = S.data.categories.filter(c => c.part === pt.id);
       // Liens de la carte : categories pour les protocoles, fiches pour les autres parties (sans les introductions).
-      const links = pt.id === 'protocoles' ? cats.map(c => `<a class="chip" href="#/cat/${c.id}">${esc(c.title)}</a>`) : sorted().filter(f => f.part === pt.id && f.kind !== 'intro').map(f => `<a class="chip" href="#/fiche/${f.id}">${esc(f.title)}</a>`);
+      const links = pt.id === 'protocoles' ? cats.map(c => `<a class="chip" href="#/cat/${c.id}">${esc(c.title)}</a>`) : sorted().filter(f => f.part === pt.id && (f.kind !== 'intro' || f.id === 'intro-materiel-ar')).map(f => `<a class="chip" href="#/fiche/${f.id}">${esc(f.title)}</a>`);
       return `<div class="card${pt.id === 'therapeutique' ? ' wide' : ''}"><a href="#/part/${pt.id}" style="text-decoration:none"><h3>${esc(pt.title)}</h3></a>
         <div class="chips${links.length > 20 ? ' sm' : ''}">${links.join('')}</div></div>`;
     }).join('')}</div>
@@ -78,13 +78,13 @@ function home() {
 function partPage(id) {
   const pt = partOf(id); if (!pt) return notFound();
   const cats = S.data.categories.filter(c => c.part === id);
-  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a></div><h1 class="page">${esc(pt.title)}</h1>` +
+  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <span>${esc(pt.title)}</span></div><h1 class="page">${esc(pt.title)}</h1>` +
     cats.map(c => { const fs = sorted().filter(f => f.category === c.id); if (!fs.length) return ''; return (cats.length > 1 ? `<h2 id="${c.id}">${esc(c.title)}</h2>` : '') + fList(fs); }).join('');
 }
 function catPage(id) {
   const c = catOf(id); if (!c) return notFound();
   const pt = partOf(c.part);
-  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a></div><h1 class="page">${esc(c.title)}</h1>` + fList(sorted().filter(f => f.category === id));
+  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a> › <span>${esc(c.title)}</span></div><h1 class="page">${esc(c.title)}</h1>` + fList(sorted().filter(f => f.category === id));
 }
 function liensPage() {
   const L = S.data.custom.links || [];
@@ -115,14 +115,15 @@ function creditsPage() {
 }
 function notFound() { view.innerHTML = '<h1 class="page">Page introuvable</h1><p><a href="#/">Retour au sommaire</a></p>'; }
 
-function fichePage(id) {
+// Page fiche. Role : affiche une fiche ; 'anchor' (optionnel, 3e segment de la route) fait defiler jusqu'au sous-titre voulu. Appelee par : route (#/fiche/<id>[/<ancre>]).
+function fichePage(id, anchor) {
   const f = fiche(id); if (!f) return notFound();
   setLast(id);
   const pt = partOf(f.part), c = catOf(f.category);
   const sib = sorted().filter(x => x.part === f.part); const i = sib.findIndex(x => x.id === id);
   const st = status(id);
   // Fil d'Ariane : Sommaire > Partie > (Categorie si differente de la partie) > Fiche.
-  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a>${c.title !== pt.title ? ` › <a href="#/cat/${c.id}">${esc(c.title)}</a>` : ''} › <span>${esc(f.title)}</span></div>
+  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a>${slug(c.title) !== slug(pt.title) ? ` › <a href="#/cat/${c.id}">${esc(c.title)}</a>` : ''} › <span>${esc(f.title)}</span></div>
     <div class="bar"><span class="status"><button class="btn ${st === 'ok' ? 'ok' : 'sec'}" id="b-ok">✓ Maîtrisée</button><button class="btn ${st === 'revoir' ? 'ko' : 'sec'}" id="b-rev">↻ À revoir</button></span>
       ${f.kind === 'therapeutique' ? '<button class="btn sec" id="b-veil">Masquer pour réviser</button>' : ''}
       <a class="btn sec" href="print.html?fiche=${encodeURIComponent(id)}" target="_blank" rel="noopener">PDF de la fiche</a>
@@ -158,10 +159,13 @@ function fichePage(id) {
       e.preventDefault();
       const key = slug(decodeURIComponent(h.slice(1))); const key2 = slug(a.textContent);
       const t = S.data.fiches.find(x => x.id === key || slug(x.title) === key) || S.data.fiches.find(x => slug(x.title) === key2 || x.id === key2);
-      if (t) location.hash = '#/fiche/' + t.id; else toast('Renvoi interne non résolu : ' + a.textContent.trim());
+      // Repli : on cherche aussi un sous-titre (h2/h3 id) portant ce nom dans toutes les fiches.
+      let hd = null; if (!t) { for (const x of S.data.fiches) { const m = x.html.match(new RegExp('id="(' + key.replace(/[^a-z0-9-]/g, '') + ')"')); if (m) { hd = [x.id, m[1]]; break; } } }
+      if (t) location.hash = '#/fiche/' + t.id; else if (hd) location.hash = '#/fiche/' + hd[0] + '/' + hd[1]; else toast('Renvoi interne non résolu : ' + a.textContent.trim());
     } else if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; }
   });
   window.scrollTo(0, 0);
+  if (anchor) setTimeout(() => { const t = [...view.querySelectorAll('#body [id]')].find(x => x.id === anchor); if (t) t.scrollIntoView({ block: 'start' }); }, 60);
 }
 function searchPage(q) {
   const r = search(q);
@@ -171,14 +175,14 @@ function searchPage(q) {
 
 // ---------- Routeur ----------
 function route() {
-  const h = decodeURIComponent(location.hash.slice(1) || '/'); const [, r, a] = h.split('/');
+  const h = decodeURIComponent(location.hash.slice(1) || '/'); const [, r, a, b] = h.split('/');
   document.querySelectorAll('#nav a').forEach(n => n.classList.toggle('on', n.dataset.r === (r || 'home') || (n.dataset.r === 'home' && ['part', 'cat', 'fiche', 'search'].includes(r))));
   if (r !== 'quiz' && r !== 'cartes') resetStudy();
   switch (r) {
     case undefined: case '': return home();
     case 'part': return partPage(a);
     case 'cat': return catPage(a);
-    case 'fiche': return fichePage(a);
+    case 'fiche': return fichePage(a, b);
     case 'search': return searchPage(h.slice('/search/'.length));
     case 'quiz': return renderQuiz(view);
     case 'cartes': return renderCards(view);
@@ -193,13 +197,19 @@ function route() {
 const qi = document.getElementById('q');
 document.getElementById('sform').addEventListener('submit', e => { e.preventDefault(); if (qi.value.trim()) location.hash = '#/search/' + encodeURIComponent(qi.value.trim()); });
 let tm; qi.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { if (qi.value.trim().length > 1) location.hash = '#/search/' + encodeURIComponent(qi.value.trim()); }, 350); });
-window.addEventListener('hashchange', route);
+// Fil d'Ariane des pages annexes. Role : ajoute "Sommaire > Nom de la page" en tete des pages qui n'en ont pas (quiz, cartes, liens, credits, PDF, gestion, modification, recherche). Appele par : route (via routeCrumb).
+const CRUMB_NAMES = { quiz: 'Quiz', cartes: 'Cartes mémoire', liens: 'Liens utiles', credits: 'Crédits', pdf: 'PDF', admin: 'Gestion', edit: 'Modification', search: 'Recherche' };
+function routeCrumb() {
+  const r = decodeURIComponent(location.hash.slice(1) || '/').split('/')[1];
+  if (CRUMB_NAMES[r] && !view.querySelector('.crumb')) view.insertAdjacentHTML('afterbegin', `<div class="crumb"><a href="#/">Sommaire</a> › <span>${CRUMB_NAMES[r]}</span></div>`);
+}
+window.addEventListener('hashchange', () => { route(); routeCrumb(); });
 
 (async () => {
   try {
     await loadData();
     if (S.data.meta.logo) document.getElementById('logo').src = S.data.meta.logo;
-    route();
+    route(); routeCrumb();
   } catch (e) { view.innerHTML = '<h1 class="page">Chargement impossible</h1><p>Le site doit être ouvert depuis un serveur web (pas en double-cliquant sur index.html). Détail : ' + esc(e.message) + '</p>'; }
 // Sommaire des motifs de depart : defile jusqu'a l'encadre choisi (les ancres # sont deja prises par le routage).
 // Utilise : fiche cat-motifs-de-depart (data-go). Appele par : clic dans la vue.

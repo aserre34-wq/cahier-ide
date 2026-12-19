@@ -32,7 +32,9 @@ export async function kvDel(k) {
 
 const DEFAULT_LINKS = [
   { title: 'Shock or not : jeu d’interprétation d’ECG', url: 'https://aclscertification.org/shock-or-not-ecg-game/', note: 'En anglais. Reconnaître le rythme puis choisir « Shock » ou « Don’t Shock ».' },
-  { title: 'Moral Machine', url: 'https://www.moralmachine.net/', note: 'Plateforme de dilemmes moraux (voitures autonomes), pour réfléchir à la décision sous contrainte.' }];
+  { title: 'Moral Machine', url: 'https://www.moralmachine.net/', note: 'Plateforme de dilemmes moraux (voitures autonomes), pour réfléchir à la décision sous contrainte.' },
+  { title: 'EKG Academy : Essential EKGs for Nurses (25 questions)', url: 'https://ekg.academy/ekg-quiz/6004', note: 'En anglais. Quiz d’interprétation de tracés ECG, 25 questions avec correction.' },
+  { title: 'EKG Academy : EKG Quiz for ACLS (25 questions)', url: 'https://ekg.academy/ekg-quiz/6005', note: 'En anglais. Quiz d’interprétation de tracés ECG, 25 questions avec correction.' }];
 export const S = { data: null, base: null, stale: false };
 
 // Charge le contenu : copie de travail si elle existe, sinon version livree avec le site.
@@ -45,6 +47,8 @@ export async function loadData() {
   else S.data = JSON.parse(JSON.stringify(base));
   S.data.custom = S.data.custom || { questions: [], cards: [] };
   if (!S.data.custom.links) S.data.custom.links = DEFAULT_LINKS.map(l => ({ ...l }));
+  // Ajoute les liens livres avec le site qui manquent dans la copie de travail (les liens ajoutes ou modifies par la personne restent).
+  DEFAULT_LINKS.forEach(l => { if (!S.data.custom.links.some(x => x.url === l.url)) S.data.custom.links.push({ ...l }); });
   return S.data;
 }
 export async function saveData() { S.data.dirty = true; await kvSet('working', S.data); }
