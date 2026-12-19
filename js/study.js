@@ -126,9 +126,15 @@ export function renderQuiz(el) {
     if (!qs.length) return toast('Aucune question disponible pour ce thème.');
     const n = +el.querySelector('#n').value;
     // Les questions redigees a la main (sourcees) passent en priorite : au moins la moitie du quiz quand il y en a assez.
+    // Le diltiazem va bientot quitter les AR : au plus 1 question sur ce sujet par tranche de 20. Les questions avec trace ECG sont favorisees (au moins 20 % d'un quiz mixte).
+    const DIL = /diltiazem|tildiem/i, isDil = q => DIL.test(q.q + q.good + q.bad.join(' ') + (q.explain || ''));
+    const maxDil = Math.max(1, Math.round(n / 20));
     const hand = shuffle(qs.filter(q => q.src === 'mil')), auto = shuffle(qs.filter(q => q.src !== 'mil'));
-    const m = hand.slice(0, Math.ceil(n / 2));
-    const pick = m.concat(auto.slice(0, n - m.length), hand.slice(m.length)).slice(0, n);
+    const ecgImg = hand.filter(q => q.q.includes('class="ecg"')), nEcg = th === 'mixte' ? Math.ceil(n / 5) : 0;
+    const m = ecgImg.slice(0, nEcg).concat(hand.filter(q => !ecgImg.slice(0, nEcg).includes(q)));
+    const first = m.slice(0, Math.ceil(n / 2));
+    let nd = 0;
+    const pick = first.concat(auto.slice(0, n - first.length), m.slice(first.length)).filter(q => !isDil(q) || ++nd <= maxDil).slice(0, n);
     run = { qs: shuffle(pick), i: 0, ok: 0, wrong: [], done: false };
     playQuiz(el);
   };
@@ -226,4 +232,47 @@ function playCard(el) {
     el.querySelector('#y').onclick = () => rate(true); el.querySelector('#n').onclick = () => rate(false);
   }
 }
-export const resetStudy = () => { run = null; deck = null; };
+
+// ---------- Entrainement ECG : choquable ou non ? ----------
+// Role : page d'entrainement a la lecture rapide de tracés en arret cardiaque (choquable / non choquable / artefact), a partir de data/ecg-drill.js (cree par tools/make_ecg_drill.py). Appelee par : route (#/rythmes).
+let drill = null;
+export function renderRythmes(el) {
+  const all = window.__ECGDRILL__ || [];
+  if (drill && drill.i < drill.qs.length) return playDrill(el);
+  if (drill && drill.done) return endDrill(el);
+  el.innerHTML = `<h1 class="page">Rythmes : choquable ou non ?</h1><div class="quiz">
+    <p>Un tracé s’affiche. Le patient est décrit. Choisissez : <b>choquable</b>, <b>non choquable</b> ou <b>artéfact</b>. L’explication s’affiche ensuite.</p>
+    <p class="muted">Tracés simulés en dérivation II, 25 mm/s (1 gros carreau = 0,2 s). ${all.length} tracés disponibles, tirés au hasard. Règle de la fiche « Arrêt cardiaque de l’adulte » de l’Application SMURBMPM : FV et TV sans pouls = choquables ; asystolie et activité électrique sans pouls = non choquables.</p>
+    <label>Nombre de tracés <select id="dn"><option>10</option><option selected>15</option><option>${all.length}</option></select></label>
+    <p class="bar"><button class="btn" id="dgo">Démarrer</button></p></div>`;
+  el.querySelector('#dgo').onclick = () => {
+    const n = +el.querySelector('#dn').value;
+    drill = { qs: shuffle(all).slice(0, n), i: 0, ok: 0, wrong: [], done: false };
+    playDrill(el);
+  };
+}
+function playDrill(el) {
+  const r = drill, q = r.qs[r.i];
+  if (!q) { r.done = true; return endDrill(el); }
+  el.innerHTML = `<h1 class="page">Rythmes : choquable ou non ?</h1><div class="quiz"><div class="progress"><i style="width:${(r.i / r.qs.length) * 100}%"></i></div>
+    <div class="muted">Tracé ${r.i + 1} / ${r.qs.length}</div><p><i>${sc(q.cas)}</i></p><p class="ecg"><img src="${q.img}" alt="Tracé ECG simulé"></p>
+    <button class="opt" data-c="choc">Choquable</button><button class="opt" data-c="nonchoc">Non choquable</button><button class="opt" data-c="artefact">Artéfact : ne pas choquer</button><div id="fb"></div></div>`;
+  let answered = false;
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (answered) return; answered = true;
+    const good = b.dataset.c === q.cat;
+    el.querySelectorAll('.opt').forEach(x => { if (x.dataset.c === q.cat) x.classList.add('good'); else if (x === b) x.classList.add('bad'); });
+    if (good) r.ok++; else r.wrong.push(q);
+    el.querySelector('#fb').innerHTML = `<p><b>${good ? 'Correct.' : 'Incorrect.'}</b> ${esc(q.rythme)}. ${sc(q.expl)}</p><button class="btn" id="nx">${r.i + 1 >= r.qs.length ? 'Voir le résultat' : 'Suivant'}</button>`;
+    el.querySelector('#nx').onclick = () => { r.i++; playDrill(el); };
+  });
+}
+function endDrill(el) {
+  const r = drill;
+  el.innerHTML = `<h1 class="page">Résultat</h1><div class="quiz"><p style="font-size:1.4rem"><b>${r.ok} / ${r.qs.length}</b> tracés bien classés</p>
+    ${r.wrong.length ? '<h3>À revoir</h3>' + r.wrong.map(w => `<p class="ecg"><img src="${w.img}" alt=""><br><b>${esc(w.rythme)}</b></p>`).join('') : '<p>Aucune erreur.</p>'}
+    <p class="bar"><button class="btn" id="again">Nouvel entraînement</button> <a class="btn" href="#/fiche/lire-un-ecg-pas-a-pas">Revoir la fiche « Lire un ECG »</a></p></div>`;
+  el.querySelector('#again').onclick = () => { drill = null; renderRythmes(el); };
+}
+
+export const resetStudy = () => { run = null; deck = null; drill = null; };

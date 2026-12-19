@@ -1,7 +1,7 @@
 // Application principale. Role : routeur (#/...), pages Sommaire, Partie, Categorie, Fiche, Recherche ;
 // branche les autres modules (study.js, editor.js). Utilise : store.js. Charge par : index.html.
 import { S, loadData, fiche, sorted, catOf, partOf, esc, norm, plain, slug, mark, status, setLast, progress, toast } from './store.js';
-import { renderQuiz, renderCards, resetStudy } from './study.js';
+import { renderQuiz, renderCards, renderRythmes, resetStudy } from './study.js';
 import { renderEdit, renderAdmin, renderPdfPage } from './editor.js';
 
 const view = document.getElementById('view');
@@ -202,7 +202,7 @@ function searchPage(q) {
 function route() {
   const h = decodeURIComponent(location.hash.slice(1) || '/'); const [, r, a, b] = h.split('/');
   document.querySelectorAll('#nav a').forEach(n => n.classList.toggle('on', n.dataset.r === (r || 'home') || (n.dataset.r === 'home' && ['part', 'cat', 'fiche', 'search'].includes(r))));
-  if (r !== 'quiz' && r !== 'cartes') resetStudy();
+  if (r !== 'quiz' && r !== 'cartes' && r !== 'rythmes') resetStudy();
   switch (r) {
     case undefined: case '': return home();
     case 'part': return partPage(a);
@@ -210,6 +210,7 @@ function route() {
     case 'fiche': return fichePage(a, b);
     case 'search': return searchPage(h.slice('/search/'.length));
     case 'quiz': return renderQuiz(view);
+    case 'rythmes': return renderRythmes(view);
     case 'cartes': return renderCards(view);
     case 'edit': return renderEdit(view, a);
     case 'admin': return renderAdmin(view);
@@ -223,7 +224,7 @@ const qi = document.getElementById('q');
 document.getElementById('sform').addEventListener('submit', e => { e.preventDefault(); if (qi.value.trim()) location.hash = '#/search/' + encodeURIComponent(qi.value.trim()); });
 let tm; qi.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { if (qi.value.trim().length > 1) location.hash = '#/search/' + encodeURIComponent(qi.value.trim()); }, 350); });
 // Fil d'Ariane des pages annexes. Role : ajoute "Sommaire > Nom de la page" en tete des pages qui n'en ont pas (quiz, cartes, liens, credits, PDF, gestion, modification, recherche). Appele par : route (via routeCrumb).
-const CRUMB_NAMES = { quiz: 'Quiz', cartes: 'Cartes mémoire', liens: 'Liens utiles', credits: 'Crédits', pdf: 'PDF', admin: 'Gestion', edit: 'Modification', search: 'Recherche' };
+const CRUMB_NAMES = { quiz: 'Quiz', rythmes: 'Rythmes ECG', cartes: 'Cartes mémoire', liens: 'Liens utiles', credits: 'Crédits', pdf: 'PDF', admin: 'Gestion', edit: 'Modification', search: 'Recherche' };
 function routeCrumb() {
   const r = decodeURIComponent(location.hash.slice(1) || '/').split('/')[1];
   if (CRUMB_NAMES[r] && !view.querySelector('.crumb')) view.insertAdjacentHTML('afterbegin', `<div class="crumb"><a href="#/">Sommaire</a> › <span>${CRUMB_NAMES[r]}</span></div>`);
