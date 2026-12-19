@@ -1,7 +1,7 @@
 // Outils de revision : quiz QCM et cartes memoire (medicaments, textes a trous sur les doses, cartes perso).
 // Role : genere les questions a partir du contenu courant (donc a jour apres edition), affiche quiz et cartes,
 // garde les boites de Leitner par appareil. Utilise : store.js. Appele par : app.js (routes #/quiz et #/cartes).
-import { S, sorted, fiche, esc, norm, plain, progress, setProgress, toast } from './store.js';
+import { S, sorted, fiche, esc, sc, norm, plain, progress, setProgress, toast } from './store.js';
 
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -54,7 +54,7 @@ export function clozeItems() {
   const out = [];
   for (const f of sorted()) {
     if (f.kind === 'therapeutique') continue;
-    const d = document.createElement('div'); d.innerHTML = f.html;
+    const d = document.createElement('div'); d.innerHTML = (f.html || '').replace(/<br\s*\/?>/gi, ' ');
     d.querySelectorAll('.schema-t').forEach(e => e.remove());
     for (const el of d.querySelectorAll('li,p')) {
       if (el.querySelector('li,p,table')) continue;
@@ -73,7 +73,7 @@ export function clozeQuestions() {
   for (const c of C) {
     const pool = [...new Set(C.filter(o => o.unit === c.unit && norm(o.ans) !== norm(c.ans)).map(o => o.ans))];
     if (pool.length < 3) continue;
-    out.push({ src: 'dose', fid: c.fid, q: `<span class="muted">${esc(c.title)}</span><br>Complétez : ${esc(c.text.slice(0, c.idx))}<b>[ … ]</b>${esc(c.text.slice(c.idx + c.ans.length))}`, good: c.ans, bad: shuffle(pool).slice(0, 3), explain: c.text });
+    out.push({ src: 'dose', fid: c.fid, q: `<span class="muted">${esc(c.title)}</span><br>Complétez : ${sc(c.text.slice(0, c.idx))}<b>[ … ]</b>${sc(c.text.slice(c.idx + c.ans.length))}`, good: c.ans, bad: shuffle(pool).slice(0, 3), explain: c.text });
   }
   return out;
 }
@@ -84,7 +84,7 @@ export function customQuestions() {
 // ---------- Questions niveau militaire (cas cliniques sourcees, fichier data/questions-mil.js) ----------
 // Role : fournit les questions redigees a la main, chacune avec sa source. Les questions marquees aValider restent exclues. Appele par : renderQuiz.
 export function milQuestions() {
-  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span><br><i>${esc(x.cas)}</i><br><b>${esc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
+  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span>${x.cas ? `<br><i>${sc(x.cas)}</i>` : ''}<br><b>${sc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
 }
 
 // ---------- Quiz ----------
@@ -119,7 +119,7 @@ function playQuiz(el) {
   if (r.i >= r.qs.length) {
     const pg = progress(); pg.wrong = pg.wrong || {}; r.wrong.forEach(w => { if (w.fid) pg.wrong[w.fid] = (pg.wrong[w.fid] || 0) + 1; }); setProgress(pg);
     el.innerHTML = `<h1 class="page">Résultat</h1><div class="quiz"><p style="font-size:1.4rem"><b>${r.ok} / ${r.qs.length}</b> bonnes réponses</p>
-      ${r.wrong.length ? '<h3>À revoir</h3><ul>' + r.wrong.map(w => `<li>${w.fid && fiche(w.fid) ? `<a href="#/fiche/${w.fid}">${esc(fiche(w.fid).title)}</a> : ` : ''}${w.explain ? esc(w.explain) : ''}</li>`).join('') + '</ul>' : '<p>Aucune erreur.</p>'}
+      ${r.wrong.length ? '<h3>À revoir</h3><ul>' + r.wrong.map(w => `<li>${w.fid && fiche(w.fid) ? `<a href="#/fiche/${w.fid}">${esc(fiche(w.fid).title)}</a> : ` : ''}${w.explain ? sc(w.explain) : ''}</li>`).join('') + '</ul>' : '<p>Aucune erreur.</p>'}
       <p class="bar"><button class="btn" id="again">Nouveau quiz</button></p></div>`;
     el.querySelector('#again').onclick = () => { run = null; renderQuiz(el); };
     return;
@@ -128,7 +128,7 @@ function playQuiz(el) {
   const opts = shuffle([q.good, ...q.bad]);
   el.innerHTML = `<h1 class="page">Quiz</h1><div class="quiz"><div class="progress"><i style="width:${(r.i / r.qs.length) * 100}%"></i></div>
     <div class="muted">Question ${r.i + 1} / ${r.qs.length}</div><div class="q">${q.q}</div>
-    ${opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
+    ${opts.map((o, i) => `<button class="opt" data-i="${i}">${sc(o)}</button>`).join('')}
     <div id="fb"></div></div>`;
   let answered = false;
   el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
@@ -136,7 +136,7 @@ function playQuiz(el) {
     const good = opts[+b.dataset.i] === q.good;
     el.querySelectorAll('.opt').forEach((x, i) => { if (opts[i] === q.good) x.classList.add('good'); else if (x === b) x.classList.add('bad'); });
     if (good) r.ok++; else r.wrong.push(q);
-    el.querySelector('#fb').innerHTML = `<p><b>${good ? 'Correct.' : 'Incorrect.'}</b> ${esc(q.explain || '')} ${q.fid && fiche(q.fid) ? `<a href="#/fiche/${q.fid}">Voir la fiche</a>` : ''}</p><button class="btn" id="nx">${r.i + 1 < r.qs.length ? 'Suivant' : 'Voir le résultat'}</button>`;
+    el.querySelector('#fb').innerHTML = `<p><b>${good ? 'Correct.' : 'Incorrect.'}</b> ${sc(q.explain || '')} ${q.fid && fiche(q.fid) ? `<a href="#/fiche/${q.fid}">Voir la fiche</a>` : ''}</p><button class="btn" id="nx">${r.i + 1 < r.qs.length ? 'Suivant' : 'Voir le résultat'}</button>`;
     el.querySelector('#nx').onclick = () => { r.i++; playQuiz(el); };
   });
 }
@@ -156,8 +156,8 @@ function drugCards() {
 }
 function clozeCards() {
   return clozeItems().map((c, i) => ({ key: 'c:' + c.fid + ':' + norm(c.text).slice(0, 40), fid: c.fid,
-    front: `<div class="muted" style="text-align:center">${esc(c.title)}</div><div class="cloze">${esc(c.text.slice(0, c.idx))}<b>[ … ]</b>${esc(c.text.slice(c.idx + c.ans.length))}</div>`,
-    back: `<div class="cloze">${esc(c.text.slice(0, c.idx))}<b>${esc(c.ans)}</b>${esc(c.text.slice(c.idx + c.ans.length))}</div>` }));
+    front: `<div class="muted" style="text-align:center">${esc(c.title)}</div><div class="cloze">${sc(c.text.slice(0, c.idx))}<b>[ … ]</b>${sc(c.text.slice(c.idx + c.ans.length))}</div>`,
+    back: `<div class="cloze">${sc(c.text.slice(0, c.idx))}<b>${sc(c.ans)}</b>${sc(c.text.slice(c.idx + c.ans.length))}</div>` }));
 }
 function persoCards() {
   return (S.data.custom.cards || []).filter(c => c.front).map((c, i) => ({ key: 'p:' + (c.id || i), fid: c.fid || '', front: `<div class="rec">${esc(c.front)}</div>`, back: `<div>${esc(c.back || '').replace(/\n/g, '<br>')}</div>` }));

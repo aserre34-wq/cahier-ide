@@ -142,3 +142,18 @@ article.fiche h2.ft{font-style:normal;font-weight:700;color:var(--bleu-f);font-s
 footer.bas a{color:var(--gris)}
 
 .pdfprev{flex:1 0 100%}.pdfprev img{display:block;width:100%;max-width:820px;margin:.5rem auto;border:1px solid var(--bord);border-radius:6px;background:#fff;cursor:zoom-in}.pdfprev[hidden]{display:none}
+.ecgfig{margin:.6rem 0 .8rem}.ecgfig svg{display:block;width:100%;max-width:720px;height:auto;margin:0 auto;background:#fff;border:1px solid var(--bord);border-radius:6px}
+.fiche .mode{border:1px solid var(--bord);border-radius:8px;padding:.5rem .8rem .7rem;margin:.7rem 0;background:var(--carte,#fff)}.fiche .mode-h{display:flex;gap:.5rem;align-items:baseline;flex-wrap:wrap;margin:.2rem 0 .5rem}.fiche .mode h3{margin:0;font-size:1rem}.fiche .mode .badge{font-size:.72rem;font-weight:600;padding:.05rem .45rem;border-radius:999px;background:#e6efe6;color:#245b2a}.fiche .mode:has(.pdfmiss) .badge{background:#fbe5e1;color:#8a2a1c}.fiche .mode:has(.pdflink) .badge{background:#e3ecf8;color:#1d4a85}
+.fiche .motif-toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.5rem;margin:.6rem 0 1rem}
+.fiche .motif-t{display:flex;gap:.6rem;align-items:center;padding:.55rem .7rem;border:1px solid var(--bord);border-radius:8px;text-decoration:none;color:inherit;font-weight:600;font-size:.92rem;background:#fff}
+.fiche .motif-t:hover{border-color:var(--ac,#1d4a85)}
+.fiche .motif-n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:50%;background:#b3261e;color:#fff;font-weight:700;font-size:.9rem}
+.fiche .motif{border:1px solid var(--bord);border-left:6px solid #b3261e;border-radius:10px;padding:.2rem 1rem .9rem;margin:1.3rem 0;background:#fff;scroll-margin-top:4.5rem}
+.fiche .motif-h{display:flex;gap:.8rem;align-items:center;margin:.8rem 0 .4rem;padding-bottom:.6rem;border-bottom:1px solid var(--bord)}
+.fiche .motif-k{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#6b6b6b;font-weight:700;margin-bottom:.25rem}
+.fiche .motif-c{display:flex;flex-wrap:wrap;gap:.35rem}
+.fiche .chip-m{background:#fbe9e7;color:#7a1d16;border-radius:999px;padding:.12rem .7rem;font-weight:700;font-size:1.02rem}
+.fiche .motif h4{margin:.8rem 0 .3rem;font-size:.95rem;color:#245b2a}
+.fiche .motif>ul>li>p{font-weight:600}
+.fiche .motif ul ul li>p{font-weight:400}
+.fiche .motif p.note{margin:.5rem 0;padding:.5rem .75rem;border-left:4px solid #e0a200;background:#fff8e1;border-radius:4px}

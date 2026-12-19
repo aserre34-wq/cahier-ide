@@ -1,7 +1,7 @@
 # Lot 4 : questions inspirees du Questionnaire final formation initiale PAM 2026 (reponses). Retire aussi la derniere question du lot 3 (a la demande de l'utilisateur).
 import json, html
-S="Questionnaire final formation initiale PAM 2026, Bureau Entraînement/Formation"
-SP=S+" (définition de physiologie classique)"
+S="Application SMURBMPM"
+SP="Physiologie classique"
 # (theme, cas, question, bonne, m1, m2, m3, source, explication)
 Q=[
 # --- Physiologie et etats de choc

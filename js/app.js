@@ -15,7 +15,7 @@ function decoratePdf(root) {
     if (!m) { if (b) b.remove(); return; }
     const pv = document.createElement('div'); pv.className = 'pdfprev';
     for (let i = 1; i <= m.n; i++) { const im = document.createElement('img'); im.src = 'img/pdfprev/' + stem + '-' + i + '.jpg'; im.alt = 'Aperçu du PDF, page ' + i; im.loading = 'lazy'; pv.appendChild(im); }
-    if (m.total > m.n) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aperçu des ' + m.n + ' premières pages sur ' + m.total + '. Utilisez « Ouvrir le PDF » pour lire la suite.'; pv.appendChild(p); }
+    if (m.total > m.n) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aperçu de ' + m.n + ' pages (couverture et sommaire) sur ' + m.total + '. Utilisez « Ouvrir le PDF » pour lire la suite.'; pv.appendChild(p); }
     o.appendChild(pv); if (b) b.textContent = 'Masquer l’aperçu';
   });
 }
@@ -198,5 +198,8 @@ window.addEventListener('hashchange', route);
     if (S.data.meta.logo) document.getElementById('logo').src = S.data.meta.logo;
     route();
   } catch (e) { view.innerHTML = '<h1 class="page">Chargement impossible</h1><p>Le site doit être ouvert depuis un serveur web (pas en double-cliquant sur index.html). Détail : ' + esc(e.message) + '</p>'; }
+// Sommaire des motifs de depart : defile jusqu'a l'encadre choisi (les ancres # sont deja prises par le routage).
+// Utilise : fiche cat-motifs-de-depart (data-go). Appele par : clic dans la vue.
+document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-go]'); if (!a) return; ev.preventDefault(); const t = document.getElementById(a.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl) { window.__rl = 1; location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); }
 })();

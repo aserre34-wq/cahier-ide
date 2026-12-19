@@ -66,7 +66,13 @@ export function setLast(id) { const p = progress(); p.last = id; setProgress(p);
 // Texte
 export const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, "'").replace(/œ/g, 'oe');
 export const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-export function plain(html) { const d = document.createElement('div'); d.innerHTML = html || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+// Indices et exposants : echappe le texte puis met en forme SpO2, EtCO2, CO2, O2, H2O, N2O, HCO3 et les ordinaux (4eme, 1ere, 1er).
+// Utilise par : study.js (quiz et cartes). Les fiches ont les balises sub/sup ecrites dans leur HTML.
+export const sc = s => esc(s)
+  .replace(/(?<![A-Za-z0-9])(SpO|SaO|PaO|FiO|SvO|ScvO|EtCO|PetCO|PaCO|SpCO|NaHCO|HCO|CO|O)(2|3)(?![0-9A-Za-z])/g, '$1<sub>$2</sub>')
+  .replace(/H2O/g, 'H<sub>2</sub>O').replace(/\bN2O\b/g, 'N<sub>2</sub>O')
+  .replace(/(\d)\s?(ème|eme|ère|ere|er|nde|nd)(?![a-zà-ÿ])/g, '$1<sup>$2</sup>');
+export function plain(html) { const d = document.createElement('div'); d.innerHTML = (html || '').replace(/<br\s*\/?>/gi, ' '); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
 export function slug(s) { return norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 export function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
