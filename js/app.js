@@ -5,6 +5,21 @@ import { renderQuiz, renderCards, resetStudy } from './study.js';
 import { renderEdit, renderAdmin, renderPdfPage } from './editor.js';
 
 const view = document.getElementById('view');
+
+// Role : affiche sous chaque lien PDF un apercu en images (3 premieres pages), lisible sur tout navigateur sans lecteur PDF integre. Utilise : window.__PDFPREV__ (data/pdfprev.js) et img/pdfprev/. Appele par : l'observateur ci-dessous.
+function decoratePdf(root) {
+  const man = window.__PDFPREV__ || {};
+  root.querySelectorAll('.pdfobj:not([data-done])').forEach(o => {
+    o.dataset.done = '1';
+    const stem = (o.dataset.src || '').replace(/^.*\//, '').replace(/\.pdf$/i, ''), m = man[stem], b = o.querySelector('.pdfshow');
+    if (!m) { if (b) b.remove(); return; }
+    const pv = document.createElement('div'); pv.className = 'pdfprev';
+    for (let i = 1; i <= m.n; i++) { const im = document.createElement('img'); im.src = 'img/pdfprev/' + stem + '-' + i + '.jpg'; im.alt = 'Aperçu du PDF, page ' + i; im.loading = 'lazy'; pv.appendChild(im); }
+    if (m.total > m.n) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aperçu des ' + m.n + ' premières pages sur ' + m.total + '. Utilisez « Ouvrir le PDF » pour lire la suite.'; pv.appendChild(p); }
+    o.appendChild(pv); if (b) b.textContent = 'Masquer l’aperçu';
+  });
+}
+new MutationObserver(() => decoratePdf(view)).observe(view, { childList: true, subtree: true });
 const KIND_LABEL = { protocole: 'Protocole', materiel: 'Matériel', technique: 'Fiche technique', therapeutique: 'Médicament', intro: 'Introduction' };
 
 // ---------- Recherche plein texte (hors ligne, insensible aux accents) ----------
@@ -125,7 +140,7 @@ function fichePage(id) {
   view.querySelector('#body').addEventListener('click', e => {
     // PDF integres : afficher / masquer le lecteur
     const pb = e.target.closest('.pdfshow');
-    if (pb) { const o = pb.closest('.pdfobj'); const ex = o.querySelector('iframe'); if (ex) { ex.remove(); pb.textContent = 'Afficher ici'; } else { const fr = document.createElement('iframe'); fr.className = 'pdfframe'; fr.src = o.dataset.src; fr.title = 'PDF'; o.appendChild(fr); pb.textContent = 'Masquer'; } return; }
+    if (pb) { const o = pb.closest('.pdfobj'), pv = o.querySelector('.pdfprev'); if (pv) { pv.hidden = !pv.hidden; pb.textContent = pv.hidden ? 'Afficher l’aperçu' : 'Masquer l’aperçu'; } return; }
     // agrandissement des images
     const im = e.target.closest('img');
     if (im && !im.closest('a, td, th, li, .sc, .lab') && !view.querySelector('#body[contenteditable]')) {
@@ -183,5 +198,5 @@ window.addEventListener('hashchange', route);
     if (S.data.meta.logo) document.getElementById('logo').src = S.data.meta.logo;
     route();
   } catch (e) { view.innerHTML = '<h1 class="page">Chargement impossible</h1><p>Le site doit être ouvert depuis un serveur web (pas en double-cliquant sur index.html). Détail : ' + esc(e.message) + '</p>'; }
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl) { window.__rl = 1; location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); }
 })();
