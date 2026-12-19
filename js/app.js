@@ -14,8 +14,9 @@ function decoratePdf(root) {
     const stem = (o.dataset.src || '').replace(/^.*\//, '').replace(/\.pdf$/i, ''), m = man[stem], b = o.querySelector('.pdfshow');
     if (!m) { if (b) b.remove(); return; }
     const pv = document.createElement('div'); pv.className = 'pdfprev';
-    for (let i = 1; i <= m.n; i++) { const im = document.createElement('img'); im.src = 'img/pdfprev/' + stem + '-' + i + '.jpg'; im.alt = 'Aperçu du PDF, page ' + i; im.loading = 'lazy'; pv.appendChild(im); }
-    if (m.total > m.n) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aperçu de ' + m.n + ' pages (couverture et sommaire) sur ' + m.total + '. Utilisez « Ouvrir le PDF » pour lire la suite.'; pv.appendChild(p); }
+    const cap = o.closest('.mode') ? Math.min(m.n, 3) : m.n; // page des modes d'emploi : 3 pages d'apercu au maximum
+    for (let i = 1; i <= cap; i++) { const im = document.createElement('img'); im.src = 'img/pdfprev/' + stem + '-' + i + '.jpg'; im.alt = 'Aperçu du PDF, page ' + i; im.loading = 'lazy'; pv.appendChild(im); }
+    if (m.total > cap) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Aperçu des ' + cap + ' premières pages sur ' + m.total + '. Utilisez « Ouvrir le PDF » pour lire la suite.'; pv.appendChild(p); }
     o.appendChild(pv); if (b) b.textContent = 'Masquer l’aperçu';
   });
 }
@@ -155,6 +156,8 @@ function fichePage(id, anchor) {
     const fp = e.target.closest('section.chap'); if (fp && view.querySelector('#art').classList.contains('veil')) { fp.classList.toggle('show'); return; }
     const a = e.target.closest('a'); if (!a) return;
     const h = a.getAttribute('href') || '';
+    // Appel de note : on affiche une bulle avec le texte complet de la note (au lieu de sauter en bas de page).
+    if (a.classList.contains('footnote-ref') && !view.querySelector('#body[contenteditable]')) { e.preventDefault(); noteBubble(a, !matchMedia('(hover:hover)').matches); return; }
     if (h.startsWith('#') && !h.startsWith('#/')) {
       e.preventDefault();
       // Ancre locale (notes de bas de page fn3/fnref3...) : on reste dans la fiche affichee, avant toute recherche dans les autres fiches.
@@ -167,9 +170,28 @@ function fichePage(id, anchor) {
       if (t) location.hash = '#/fiche/' + t.id; else if (hd) location.hash = '#/fiche/' + hd[0] + '/' + hd[1]; else toast('Renvoi interne non résolu : ' + a.textContent.trim());
     } else if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; }
   });
-  window.scrollTo(0, 0);
-  if (anchor) setTimeout(() => { const t = [...view.querySelectorAll('#body [id]')].find(x => x.id === anchor); if (t) t.scrollIntoView({ block: 'start' }); }, 60);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  if (anchor) { const go = () => { const t = [...view.querySelectorAll('#body [id]')].find(x => x.id === anchor); if (t) t.scrollIntoView({ block: 'start', behavior: 'instant' }); }; setTimeout(go, 60); setTimeout(go, 700); }
 }
+
+// Role : bulle d'explication d'une note de bas de page (survol sur ordinateur, clic ou toucher sur mobile).
+// Utilise : la note <li id=...> de la fiche affichee. Appelee par : les gestionnaires de clic et de survol de la fiche.
+function noteBubble(a, toggle) {
+  const old = document.querySelector('.fnbub'); const same = old && old._a === a; if (old) old.remove();
+  if (toggle && same) return;
+  const li = document.getElementById(decodeURIComponent((a.getAttribute('href') || '').slice(1))); if (!li) return;
+  const b = document.createElement('div'); b.className = 'fnbub'; b.setAttribute('role', 'tooltip'); b._a = a;
+  b.innerHTML = li.innerHTML.replace(/<a[^>]*footnote-back[^>]*>.*?<\/a>/g, '');
+  document.body.appendChild(b);
+  const r = a.getBoundingClientRect(), w = b.offsetWidth;
+  b.style.left = Math.max(8, Math.min(window.scrollX + r.left - 10, window.scrollX + document.documentElement.clientWidth - w - 8)) + 'px';
+  b.style.top = (window.scrollY + r.bottom + 6) + 'px';
+}
+document.addEventListener('click', e => { if (!e.target.closest('.footnote-ref, .fnbub')) document.querySelector('.fnbub')?.remove(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelector('.fnbub')?.remove(); });
+document.addEventListener('mouseover', e => { const a = e.target.closest && e.target.closest('a.footnote-ref'); if (a && matchMedia('(hover:hover)').matches) noteBubble(a, false); });
+document.addEventListener('mouseout', e => { const a = e.target.closest && e.target.closest('a.footnote-ref'); if (a && matchMedia('(hover:hover)').matches && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.fnbub'))) document.querySelector('.fnbub')?.remove(); });
+window.addEventListener('hashchange', () => document.querySelector('.fnbub')?.remove());
 function searchPage(q) {
   const r = search(q);
   view.innerHTML = `<h1 class="page">Recherche : « ${esc(q)} »</h1><p class="muted">${r.length} résultat${r.length > 1 ? 's' : ''}</p>` +
