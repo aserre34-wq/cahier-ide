@@ -49,7 +49,7 @@ export async function loadData() {
   S.data.custom = S.data.custom || { questions: [], cards: [] };
   if (!S.data.custom.links) S.data.custom.links = DEFAULT_LINKS.map(l => ({ ...l }));
   // Ajoute les liens livres avec le site qui manquent dans la copie de travail (les liens ajoutes ou modifies par la personne restent).
-  DEFAULT_LINKS.forEach(l => { if (!S.data.custom.links.some(x => x.url === l.url)) S.data.custom.links.push({ ...l }); });
+  DEFAULT_LINKS.forEach(l => { const x = S.data.custom.links.find(y => y.url === l.url); if (!x) S.data.custom.links.push({ ...l }); else { x.title = l.title; x.note = l.note; } });
   return S.data;
 }
 export async function saveData() { S.data.dirty = true; await kvSet('working', S.data); }
