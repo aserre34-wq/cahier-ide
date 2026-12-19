@@ -30,7 +30,7 @@ export function drugQuestions() {
       const v = d.fields[k]; if (empty(v) || v.length > 140) continue;
       const pool = [...new Set(D.filter(o => o !== d).map(o => o.fields[k]).filter(x => !empty(x) && x.length <= 140 && norm(x) !== norm(v)))];
       if (pool.length < 3) continue;
-      out.push({ src: 'med', fid: d.id, q: FIELD_Q[k](d), good: v.replace(/\.$/, ''), bad: shuffle(pool).slice(0, 3).map(x => x.replace(/\.$/, '')), explain: clip(v, 200) });
+      out.push({ src: 'med', cats: ['medicaments'], fid: d.id, q: FIELD_Q[k](d), good: v.replace(/\.$/, ''), bad: shuffle(pool).slice(0, 3).map(x => x.replace(/\.$/, '')), explain: clip(v, 200) });
     }
     for (const k in LIST_Q) {
       const own = items(d.fields[k]).filter(x => !GENERIC.test(x)); if (!own.length) continue;
@@ -39,7 +39,7 @@ export function drugQuestions() {
       const pool = [];
       for (const o of D) if (o !== d) for (const x of items(o.fields[k])) if (!GENERIC.test(x) && !ownText.includes(norm(x).slice(0, 30))) pool.push(x);
       const uniq = [...new Set(pool)]; if (uniq.length < 3) continue;
-      out.push({ src: 'med', fid: d.id, q: LIST_Q[k](d), good, bad: shuffle(uniq).slice(0, 3), explain: 'Selon la fiche : ' + clip(d.fields[k], 220) });
+      out.push({ src: 'med', cats: ['medicaments'], fid: d.id, q: LIST_Q[k](d), good, bad: shuffle(uniq).slice(0, 3), explain: 'Selon la fiche : ' + clip(d.fields[k], 220) });
     }
   }
   return out;
@@ -73,43 +73,62 @@ export function clozeQuestions() {
   for (const c of C) {
     const pool = [...new Set(C.filter(o => o.unit === c.unit && norm(o.ans) !== norm(c.ans)).map(o => o.ans))];
     if (pool.length < 3) continue;
-    out.push({ src: 'dose', fid: c.fid, q: `<span class="muted">${esc(c.title)}</span><br>Complétez : ${sc(c.text.slice(0, c.idx))}<b>[ … ]</b>${sc(c.text.slice(c.idx + c.ans.length))}`, good: c.ans, bad: shuffle(pool).slice(0, 3), explain: c.text });
+    out.push({ src: 'dose', cats: [KIND_CAT[(fiche(c.fid) || {}).kind] || 'procedures'].concat(/p[ée]diatr|enfant|nourrisson/i.test(c.title + c.text) ? ['pediatrie'] : []), fid: c.fid, q: `<span class="muted">${esc(c.title)}</span><br>Complétez : ${sc(c.text.slice(0, c.idx))}<b>[ … ]</b>${sc(c.text.slice(c.idx + c.ans.length))}`, good: c.ans, bad: shuffle(pool).slice(0, 3), explain: c.text });
   }
   return out;
 }
 export function customQuestions() {
-  return (S.data.custom.questions || []).filter(x => x.q && x.opts && x.opts.length > 1).map(x => ({ src: 'perso', fid: x.fid || '', q: esc(x.q), good: x.opts[x.ans || 0], bad: x.opts.filter((_, i) => i !== (x.ans || 0)), explain: x.explain || '' }));
+  return (S.data.custom.questions || []).filter(x => x.q && x.opts && x.opts.length > 1).map(x => ({ src: 'perso', cats: [], fid: x.fid || '', q: esc(x.q), good: x.opts[x.ans || 0], bad: x.opts.filter((_, i) => i !== (x.ans || 0)), explain: x.explain || '' }));
 }
+
+// ---------- Themes du quiz ----------
+// Role : range chaque question dans un ou plusieurs themes (medicaments, pediatrie, materiels, procedures, ecg). Une question peut avoir un champ "cat" explicite (liste) ; sinon le theme est deduit de son libelle. Utilise par : milQuestions, clozeQuestions, drugQuestions. Appele par : renderQuiz.
+export const THEMES = [['mixte', 'Mixte (tous les thèmes)'], ['medicaments', 'Médicaments et calculs de dose'], ['pediatrie', 'Pédiatrie'], ['materiels', 'Matériels'], ['procedures', 'Procédures et techniques'], ['ecg', 'ECG et rythmes']];
+function milCats(x) {
+  if (x.cat) return [].concat(x.cat);
+  const t = x.theme || '', c = [];
+  if (x.img || /^(ECG|Rythmes|Blocs|BAV|Extrasystoles|Préexcitation|Ischémie|FA )/.test(t)) c.push('ecg');
+  if (/^Calcul|^(Amiodarone|Esmolol|Diltiazem|Kétamine|Curares|Électrolytes|Voie d.administration|Voies dédiées|Traçabilité)/.test(t)) c.push('medicaments');
+  if (/enfant|pédiatr|Pédiatr|néonat/.test(t)) c.push('pediatrie');
+  if (/^(MONNAL|Radio embarquée|Abords veineux)/.test(t) || /^modes-d-emploi/.test(x.fid || '')) c.push('materiels');
+  if (!c.includes('ecg') && !/^Calcul/.test(t)) c.push('procedures');
+  return c;
+}
+const KIND_CAT = { therapeutique: 'medicaments', materiel: 'materiels', technique: 'procedures', protocole: 'procedures' };
 
 // ---------- Questions niveau militaire (cas cliniques sourcees, fichier data/questions-mil.js) ----------
 // Role : fournit les questions redigees a la main, chacune avec sa source. Les questions marquees aValider restent exclues. Appele par : renderQuiz.
 export function milQuestions() {
-  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span>${x.cas ? `<br><i>${sc(x.cas)}</i>` : ''}${x.img ? `<p class="ecg"><img src="${x.img}" alt="Tracé ECG simulé"></p>` : ''}<b>${sc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
+  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', cats: milCats(x), med: !!x.med, fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span>${x.med ? '<span class="chip med">Question de niveau médical</span>' : ''}${x.cas ? `<br><i>${sc(x.cas)}</i>` : ''}${x.img ? `<p class="ecg"><img src="${x.img}" alt="Tracé ECG simulé"></p>` : ''}<b>${sc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
 }
 
 // ---------- Quiz ----------
 let run = null;
 export function renderQuiz(el) {
   if (run && run.i < run.qs.length) return playQuiz(el);
-  const nmil = milQuestions().length, nm = drugQuestions().length, nd = clozeQuestions().length, np = customQuestions().length;
+  const mil = milQuestions(), med = drugQuestions(), dose = clozeQuestions(), perso = customQuestions();
+  const pool = [...mil, ...med, ...dose];
+  const count = t => t === 'mixte' ? pool.length + perso.length : pool.filter(q => q.cats.includes(t)).length;
   el.innerHTML = `<h1 class="page">Quiz</h1><div class="quiz">
-    <p>Cas cliniques, surveillance, calculs de dose (${nmil} questions rédigées avec leur source), complétés par les questions générées à partir du contenu actuel du cahier.</p>
-    <label class="f"><input type="checkbox" id="s-med" checked> Fiches médicaments : classe, présentation, délais, indications, contre-indications <span class="muted">(${nm} questions possibles)</span></label>
-    <label class="f"><input type="checkbox" id="s-dose" checked> Doses et valeurs des protocoles (texte à trous) <span class="muted">(${nd})</span></label>
-    <label class="f"><input type="checkbox" id="s-perso" ${np ? 'checked' : ''}> Mes questions <span class="muted">(${np})</span></label>
+    <p>Choisissez un thème. Les questions rédigées à la main portent leur source. Les autres sont générées à partir du contenu actuel du cahier.</p>
+    <fieldset class="f"><legend>Thème</legend>${THEMES.map(([k, l], i) => `<label class="f"><input type="radio" name="theme" value="${k}" ${i ? '' : 'checked'}> ${l} <span class="muted">(${count(k)} questions)</span></label>`).join('')}</fieldset>
+    <label class="f"><input type="checkbox" id="s-med" checked> Inclure les questions de niveau médical <span class="muted">(décisions et prescriptions du médecin : ${pool.filter(q => q.med).length} questions)</span></label>
+    <label class="f"><input type="checkbox" id="s-perso" ${perso.length ? 'checked' : ''}> Ajouter mes questions <span class="muted">(${perso.length})</span></label>
     <label class="f">Nombre de questions
       <select id="n"><option>10</option><option selected>20</option><option>40</option></select></label>
     <p class="bar"><button class="btn" id="go">Démarrer</button></p>
     <p class="muted">Les questions sur les doses sont générées automatiquement à partir des phrases du cahier : relisez la phrase d’origine (affichée après la réponse) avant de vous fier à un chiffre.</p></div>`;
   el.querySelector('#go').onclick = () => {
-    let qs = [];
-    if (el.querySelector('#s-med').checked) qs = qs.concat(drugQuestions());
-    if (el.querySelector('#s-dose').checked) qs = qs.concat(clozeQuestions());
-    if (el.querySelector('#s-perso').checked) qs = qs.concat(customQuestions());
-    if (!qs.length && !nmil) return toast('Aucune question disponible avec ces choix.');
+    const th = el.querySelector('input[name=theme]:checked').value;
+    let qs = th === 'mixte' ? pool : pool.filter(q => q.cats.includes(th));
+    if (!el.querySelector('#s-med').checked) qs = qs.filter(q => !q.med);
+    if (el.querySelector('#s-perso').checked) qs = qs.concat(perso);
+    if (!qs.length) return toast('Aucune question disponible pour ce thème.');
     const n = +el.querySelector('#n').value;
-    const mil = shuffle(milQuestions()), m = mil.slice(0, Math.ceil(n / 2)), rest = shuffle(qs).slice(0, n - m.length);
-    const pick = m.concat(rest, mil.slice(m.length)).slice(0, n);
+    // Les questions redigees a la main (sourcees) passent en priorite : au moins la moitie du quiz quand il y en a assez.
+    const hand = shuffle(qs.filter(q => q.src === 'mil')), auto = shuffle(qs.filter(q => q.src !== 'mil'));
+    const m = hand.slice(0, Math.ceil(n / 2));
+    const pick = m.concat(auto.slice(0, n - m.length), hand.slice(m.length)).slice(0, n);
     run = { qs: shuffle(pick), i: 0, ok: 0, wrong: [], done: false };
     playQuiz(el);
   };

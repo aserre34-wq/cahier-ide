@@ -210,3 +210,21 @@ a.footnote-ref{text-decoration:none;cursor:help;border-bottom:1px dotted current
 
 /* Apercus PDF : place reservee avant chargement (evite que le contenu glisse et que les renvois tombent a cote). */
 .pdfprev img{aspect-ratio:auto 0.71;min-height:120px}
+/* Fiches importees du Drupal : encadres (blockquote .bmpm = protocole BMPM, .warning = alerte) et paragraphes centres. */
+.fiche .ctr{text-align:center}
+.fiche blockquote.bmpm{border-left-color:#1f5fa8;background:#eef4fc}
+.fiche blockquote.warning{border-left-color:#d9822b;background:#fff4e5}
+.fiche .chap img{max-width:100%;height:auto}
+/* Encadres du Drupal (astuce, alerte...) : boite coloree avec titre. */
+.fiche .enc{margin:.8rem 0;padding:.5rem .9rem .6rem;border-left:5px solid #2a9d8f;background:#eefaf8;border-radius:0 8px 8px 0}
+.fiche .enc-t{font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:#1f6f66;margin-bottom:.15rem}
+.fiche .enc p{margin:.25rem 0}
+.fiche .enc-attention,.fiche .enc-alerte,.fiche .enc-danger{border-left-color:#d9822b;background:#fff4e5}
+.fiche .enc-attention .enc-t,.fiche .enc-alerte .enc-t,.fiche .enc-danger .enc-t{color:#9a4f0a}
+/* Quiz : groupe de choix du theme. */
+.quiz fieldset.f{border:1px solid #cfd8e3;border-radius:8px;margin:.6rem 0;padding:.4rem .8rem}
+.quiz fieldset.f legend{font-weight:700;padding:0 .3rem}
+/* Titre du bloc Drupal ajoute a la page VNI. */
+.fiche h3.drupal-add{margin:1.6rem 0 .6rem;padding-top:.8rem;border-top:2px solid #1f5fa8;color:#0b2a4a}
+/* Quiz : pastille "question de niveau medical". */
+.chip.med{background:#fff4e5;color:#9a4f0a;border:1px solid #d9822b;margin-left:.3rem}

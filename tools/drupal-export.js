@@ -2,9 +2,9 @@
    A coller dans la console du navigateur (F12, onglet Console) sur une page de drupal.smurbmpm.fr, une fois connecte. */
 (async () => {
   const INLINE_IMAGES = true;            // true : images integrees au fichier (lecture hors ligne), fichier plus lourd
-  const TYPES = ['fiche_medicament', 'fiche_protocole', 'fiche_technique', 'fiche'];
+  const TYPES = ['fiche_technique', 'fiche_protocole'];   // materiels + techniques, et protocoles (les medicaments sont deja importes)
   const base = location.origin;
-  const out = { format: 'cahier-drupal-1', base, date: new Date().toISOString(), fiches: [], ignores: {} };
+  const out = { format: 'cahier-drupal-1', base, date: new Date().toISOString(), fiches: [], titres: [], ignores: {} };
   const log = m => console.log('[export Drupal] ' + m);
   const getJson = async u => { const r = await fetch(u, { credentials: 'include', headers: { Accept: 'application/vnd.api+json' } }); if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); };
   async function inline(html) {
@@ -33,6 +33,7 @@
         const a = nd.attributes; const chaps = [];
         for (const ref of ((nd.relationships.field_chapitres || {}).data || [])) {
           const p = inc[ref.id]; if (!p) continue;
+          if (p.type === 'paragraph--encadre') { const e = p.attributes.field_contenu_encadre || {}; chaps.push({ encadre: true, sous_type: p.attributes.field_type_encadre || '', titre: p.attributes.field_titre_encadre || '', type: null, html: await inline(e.processed || e.value || '') }); continue; }
           if (p.type !== 'paragraph--section_texte') { out.ignores[p.type] = (out.ignores[p.type] || 0) + 1; continue; }
           const c = p.attributes.field_contenu_section || {};
           const ty = ((p.relationships.field_type_section || {}).data || {}).meta;
@@ -45,6 +46,15 @@
       log(type + ' : ' + n + ' fiches lues');
     }
   }
+  for (const type of ['fiche_medicament', 'fiche_pisu', 'fiche_gosuap']) {
+    let url = base + '/fr/jsonapi/node/' + type + '?fields[node--' + type + ']=title,drupal_internal__nid&page[limit]=50';
+    while (url) {
+      let j; try { j = await getJson(url); } catch (e) { log('titres ' + type + ' ignores : ' + e.message); break; }
+      j.data.forEach(nd => out.titres.push({ nid: nd.attributes.drupal_internal__nid, type, title: nd.attributes.title }));
+      url = (j.links.next || {}).href || null;
+    }
+  }
+  log('titres lus : ' + out.titres.length);
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'drupal-export.json'; a.click();
   log('termine : ' + out.fiches.length + ' fiches. Ignores : ' + JSON.stringify(out.ignores));
