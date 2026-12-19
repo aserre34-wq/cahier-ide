@@ -89,6 +89,39 @@ for ac in list(tree.iter('{%s}AlternateContent' % MC)):
         idx += 1
         n_box += 1
 print('zones de texte injectees :', n_box)
+# objets OLE (PDF integres dans le Word) : marqueur dans le paragraphe + extraction du PDF
+O_NS = 'urn:schemas-microsoft-com:office:office'
+R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+rels = zin.read('word/_rels/document.xml.rels').decode('utf8')
+rel_target = {}
+for m in re.finditer(r'<Relationship [^>]*>', rels):
+    i = re.search(r'Id="([^"]+)"', m.group(0)); t = re.search(r'Target="([^"]+)"', m.group(0))
+    if i and t: rel_target[i.group(1)] = t.group(1)
+ole_pdf = {}   # numero -> octets du PDF (vide si l'objet est vide dans le Word)
+try:
+    import olefile, io
+except ImportError:
+    olefile = None
+for ole in list(tree.iter('{%s}OLEObject' % O_NS)):
+    tg = rel_target.get(ole.get('{%s}id' % R_NS), '')
+    mm = re.search(r'oleObject(\d+)\.bin', tg)
+    if not mm: continue
+    num = int(mm.group(1))
+    data = b''
+    if olefile:
+        try:
+            of = olefile.OleFileIO(io.BytesIO(zin.read('word/' + tg)))
+            if of.exists('CONTENTS'): data = of.openstream('CONTENTS').read()
+        except Exception as e:
+            print('OLE illisible', tg, e)
+    ole_pdf[num] = data if data[:4] == b'%PDF' else b''
+    run = ole
+    while run is not None and run.tag != q('r'): run = run.getparent()
+    if run is None: continue
+    r = etree.Element(q('r')); te = etree.SubElement(r, q('t')); te.text = '\u27eaPDF:%d\u27eb' % num
+    run.addnext(r)
+print('objets PDF :', len(ole_pdf), '| vides :', sorted(k for k, v in ole_pdf.items() if not v))
+
 
 tmp_docx = os.path.join(WORK, 'marked.docx')
 with zipfile.ZipFile(tmp_docx, 'w', zipfile.ZIP_DEFLATED) as zo:
@@ -270,34 +303,67 @@ LABEL_NORM = {
     'indesirables': 'Effets indésirables et/ou secondaires'}
 LABEL_RE = re.compile(r'^\s*(' + '|'.join('(?P<%s>%s)' % (k, v) for k, v in FIELD_LABELS) + r')\s*:\s*', re.I)
 
+# Chapitres des fiches medicaments, dans l'ordre et avec les titres du site Drupal.
+# (cle, titre, type de couleur : 1 generalites, 2 posologie/indications, 3 CAT/classe/surveillance, 4 savoir/interactions, 5 attention)
+CHAPS = [
+    ('presentation', 'Présentation(s)', 1), ('classe', 'Classe pharmaceutique', 3), ('indication', 'Indication(s)', 2),
+    ('posologie', 'Posologie et Préparation ADULTE', 2), ('posologie_ped', 'Posologie et Préparation PÉDIATRIQUE', 2),
+    ('delai', 'Délai et durée d’action', 1), ('surveillance', 'Surveillance', 3), ('contre', 'Contre-indication(s)', 5),
+    ('effets', 'Effets', 1), ('metabolisme', 'Métabolisme', 3), ('interactions', 'Interactions médicamenteuses', 4),
+    ('indesirables', 'Effets secondaires et/ou indésirables', 4)]
+
 def parse_drug(ns):
-    """Retourne (html_normalise, champs) : champs = {cle: texte brut}. Les libelles deviennent des <span class=lab>."""
+    """Retourne (html, champs). Le html est range en chapitres <section class="chap"> comme sur le Drupal ;
+    champs = {cle: texte brut} (sert aux quiz)."""
     fields = {}
     key = None
-    out = []
+    head = []
+    chaps = {}  # cle chapitre -> liste de html
+    lab_alt = '|'.join(v for _, v in FIELD_LABELS)
     for n in ns:
-        if n.name in ('p', 'blockquote', 'ul', 'ol'):
-            first = n if n.name == 'p' else n.find('p')
-            txt = text_of(first) if first is not None else ''
-            m = LABEL_RE.match(txt) if (n.name == 'p') else None
-            if m:
-                k = [g for g in m.groupdict() if m.group(g) is not None][0]
-                key = k
-                fields.setdefault(k, [])
-                rest = txt[m.end():]
-                if rest:
-                    fields[k].append(rest)
-                # remplace le libelle dans le html
-                inner = n.decode_contents()
-                lab_alt = '|'.join(v for _, v in FIELD_LABELS)
-                inner2 = re.sub(r'^(\s*(?:<[^>]+>)*\s*)(?:' + lab_alt + r')(\s*(?:</[^>]+>)*\s*:\s*(?:</[^>]+>)*\s*)',
-                                lambda mm: mm.group(1) + '<span class="lab">' + LABEL_NORM[k] + '</span> : ', inner, count=1, flags=re.I)
-                n2 = BeautifulSoup('<p class="f f-%s">%s</p>' % (k, inner2), 'lxml').p
-                out.append(str(n2))
-                continue
-            if key and txt:
-                fields[key].append(txt)
-        out.append(str(n))
+        if n.name not in ('p', 'blockquote', 'ul', 'ol', 'table', 'div', 'figure'):
+            if key: chaps[key].append(str(n))
+            else: head.append(str(n))
+            continue
+        first = n if n.name == 'p' else n.find('p')
+        txt = text_of(first) if first is not None else ''
+        m = LABEL_RE.match(txt) if n.name == 'p' else None
+        if m:
+            k = [g for g in m.groupdict() if m.group(g) is not None][0]
+            key = {'duree': 'delai'}.get(k, k)
+            fields.setdefault(k, [])
+            chaps.setdefault(key, [])
+            rest = txt[m.end():]
+            if rest: fields[k].append(rest)
+            inner = n.decode_contents()
+            if k in ('delai', 'duree'):   # on garde le sous-libelle (Delai / Duree d'action)
+                inner2 = re.sub(r'^(\s*(?:<[^>]+>)*\s*)(' + lab_alt + r')(\s*(?:</[^>]+>)*\s*:\s*(?:</[^>]+>)*\s*)',
+                                lambda mm: mm.group(1) + '<span class="lab">' + ('Durée d’action' if k == 'duree' else 'Délai d’action') + '</span> : ', inner, count=1, flags=re.I)
+                chaps[key].append('<p class="f f-%s">%s</p>' % (k, inner2))
+            else:
+                inner2 = re.sub(r'^(\s*(?:<[^>]+>)*\s*)(?:' + lab_alt + r')(\s*(?:</[^>]+>)*\s*:\s*(?:</[^>]+>)*\s*)', r'\1', inner, count=1, flags=re.I)
+                if re.sub(r'<[^>]+>|\s|&nbsp;', '', inner2): chaps[key].append('<p>%s</p>' % inner2)
+            continue
+        if key is None:
+            head.append(str(n)); continue
+        if key == 'posologie' and re.match(r'\s*PÉDIATRI', txt):
+            key = 'posologie_ped'; chaps.setdefault(key, [])
+        if txt: fields.setdefault({'posologie_ped': 'posologie'}.get(key, key), []).append(txt)
+        chaps[key].append(str(n))
+    out = []
+    hh = ''.join(head)
+    if hh.strip():
+        ht = text_of(BeautifulSoup(hh, 'lxml'))
+        if ht and len(ht) <= 80 and '<img' not in hh:
+            out.append('<p class="nomco"><span class="lab">Nom commercial</span> %s</p>' % re.sub(r'</?p>', '', hh))
+        else:
+            out.append(hh)
+    ped = bool(chaps.get('posologie_ped'))
+    for k, title, t in CHAPS:
+        body = chaps.get(k)
+        if not body or not re.sub(r'<[^>]+>|\s|&nbsp;', '', ''.join(body)) and '<img' not in ''.join(body): continue
+        if k == 'posologie' and not ped: title = 'Posologie et Préparation'
+        out.append('<section class="chap c-%s t%d" data-k="%s"><h4 class="chap-title">%s</h4>%s</section>' % (k, t, k, title, ''.join(body)))
     return ''.join(out), {k: ' ; '.join(v) for k, v in fields.items()}
 
 fiches = []
@@ -336,6 +402,58 @@ for f in fiches:
         f['id'] = '%s-%d' % (base, seen[base])
     else:
         seen[base] = 1
+
+# 6b) post-traitement : PDF integres, liens internes corriges, images centrees + legendes
+def norm_t(t):
+    return slug(re.sub(r'\s+', ' ', t))
+title_to_id = {norm_t(f['title']): f['id'] for f in fiches if f['level'] == 2}
+os.makedirs(os.path.join(OUT, 'pdf'), exist_ok=True)
+for fn in os.listdir(os.path.join(OUT, 'pdf')): os.remove(os.path.join(OUT, 'pdf', fn))
+pdf_names = {}
+n_links_fixed = []
+def pdf_block(num, caption, fiche_title):
+    data = ole_pdf.get(num, b'')
+    if not data:
+        return '<div class="pdfobj pdfmiss"><p>PDF absent du document Word d’origine (objet vide).</p></div>'
+    nm = slug(re.sub(r'^(Figure\s*\d*\s*:\s*)?(Mode d.emploi\s*)?', '', caption, flags=re.I))[:90] or slug(fiche_title)[:70] or 'document-%d' % num
+    base, k = nm, 1
+    while nm in pdf_names.values(): k += 1; nm = '%s-%d' % (base, k)
+    pdf_names[num] = nm
+    open(os.path.join(OUT, 'pdf', nm + '.pdf'), 'wb').write(data)
+    return ('<div class="pdfobj" data-src="pdf/%s.pdf"><span class="pdfico">PDF</span><span class="pdfbar">'
+            '<a class="btn" href="pdf/%s.pdf" target="_blank" rel="noopener">Ouvrir le PDF</a> '
+            '<button type="button" class="btn sec pdfshow">Afficher ici</button> <span class="muted">%.1f Mo</span></span></div>') % (nm, nm, len(data) / 1048576)
+
+def finish(h, ftitle):
+    soup = BeautifulSoup('<div id="r">' + h + '</div>', 'lxml'); root = soup.find(id='r')
+    # PDF
+    for p in list(root.find_all('p')):
+        mk = re.search('\u27eaPDF:(\\d+)\u27eb', p.get_text())
+        if not mk: continue
+        nx = p.find_next_sibling('p'); cap = text_of(nx) if nx is not None else ''
+        blk = BeautifulSoup(pdf_block(int(mk.group(1)), cap, ftitle), 'lxml').find('div')
+        p.replace_with(blk)
+    # images seules : centrees ; paragraphe suivant court : legende centree
+    for p in root.find_all('p'):
+        if p.find('img') and not text_of(p):
+            p['class'] = (p.get('class') or []) + ['fig']
+            nx = p.find_next_sibling()
+            if nx is not None and nx.name == 'p' and 0 < len(text_of(nx)) <= 240 and not nx.find('img'):
+                nx['class'] = (nx.get('class') or []) + ['cap']
+    # liens internes : si le texte du lien est le titre exact d'une autre fiche, on suit le texte
+    for a in root.find_all('a'):
+        hr = a.get('href') or ''
+        if not hr.startswith('#') or hr.startswith('#/'): continue
+        tid = title_to_id.get(norm_t(text_of(a)))
+        cur = slug(__import__('urllib.parse', fromlist=['x']).unquote(hr[1:]))
+        if tid and tid != cur and not any(f['id'] == cur and norm_t(f['title']) == norm_t(text_of(a)) for f in fiches):
+            n_links_fixed.append((ftitle, text_of(a), hr, '#' + tid)); a['href'] = '#' + tid
+    return root.decode_contents()
+
+for f in fiches:
+    f['html'] = finish(f['html'], f['title'])
+print('liens internes corriges :', len(n_links_fixed))
+for x in n_links_fixed: print('   ', x)
 
 # 7) preambule
 front_html = nodes_html(front)

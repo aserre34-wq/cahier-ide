@@ -18,7 +18,7 @@ files = []
 for dp, dn, fn in os.walk(root):
     for f in fn:
         p = os.path.relpath(os.path.join(dp, f), root)
-        if f.startswith('.') or p.startswith('_work') or p in ('sw.js',) or p.startswith('tools') or p.endswith('.md') or p == 'LISEZ-MOI.html':
+        if f.startswith('.') or p.startswith('_work') or p in ('sw.js',) or p.startswith('tools') or p.endswith('.md') or p == 'LISEZ-MOI.html' or p.startswith('pdf/'):
             continue
         files.append(p.replace(os.sep, '/'))
 files.sort()
@@ -29,7 +29,7 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.a
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(x => { if (x.status === 200 && /\\/pdf\\//.test(e.request.url)) { const c = x.clone(); caches.open(V).then(k => k.put(e.request, c)); } return x; })));
 });
 """ % (build, json.dumps(['./'] + files, ensure_ascii=False))
 open(os.path.join(root, 'sw.js'), 'w', encoding='utf8').write(sw)

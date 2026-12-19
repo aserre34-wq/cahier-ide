@@ -61,3 +61,10 @@ td,th{border:.6pt solid #999;padding:2pt 4pt;vertical-align:top}
 .retour{margin-top:10pt;text-align:left;break-before:avoid}
 .retour a{background:#00aeef;color:#fff;text-decoration:none;font:400 8pt Marianne,Arial,sans-serif;padding:3pt 8pt;border-radius:2pt}
 .first{break-before:avoid!important}
+
+/* images centrees, legendes centrees, blocs PDF et sommaire masques */
+img{display:block;margin:4pt auto}
+td img,th img,li img,.sc img,.lab img{display:inline;margin:0}
+p.fig{text-align:center;margin:5pt 0 1pt}
+p.cap{text-align:center;font-size:8.5pt;margin:1pt 0 6pt}
+.pdfobj,.toc,.lb{display:none}

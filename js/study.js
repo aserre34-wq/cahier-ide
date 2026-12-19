@@ -81,13 +81,19 @@ export function customQuestions() {
   return (S.data.custom.questions || []).filter(x => x.q && x.opts && x.opts.length > 1).map(x => ({ src: 'perso', fid: x.fid || '', q: esc(x.q), good: x.opts[x.ans || 0], bad: x.opts.filter((_, i) => i !== (x.ans || 0)), explain: x.explain || '' }));
 }
 
+// ---------- Questions niveau militaire (cas cliniques sourcees, fichier data/questions-mil.js) ----------
+// Role : fournit les questions redigees a la main, chacune avec sa source. Les questions marquees aValider restent exclues. Appele par : renderQuiz.
+export function milQuestions() {
+  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span><br><i>${esc(x.cas)}</i><br><b>${esc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
+}
+
 // ---------- Quiz ----------
 let run = null;
 export function renderQuiz(el) {
   if (run && run.i < run.qs.length) return playQuiz(el);
-  const nm = drugQuestions().length, nd = clozeQuestions().length, np = customQuestions().length;
+  const nmil = milQuestions().length, nm = drugQuestions().length, nd = clozeQuestions().length, np = customQuestions().length;
   el.innerHTML = `<h1 class="page">Quiz</h1><div class="quiz">
-    <p>Les questions sont créées à partir du contenu actuel du cahier.</p>
+    <p>Cas cliniques, surveillance, calculs de dose (${nmil} questions rédigées avec leur source), complétés par les questions générées à partir du contenu actuel du cahier.</p>
     <label class="f"><input type="checkbox" id="s-med" checked> Fiches médicaments : classe, présentation, délais, indications, contre-indications <span class="muted">(${nm} questions possibles)</span></label>
     <label class="f"><input type="checkbox" id="s-dose" checked> Doses et valeurs des protocoles (texte à trous) <span class="muted">(${nd})</span></label>
     <label class="f"><input type="checkbox" id="s-perso" ${np ? 'checked' : ''}> Mes questions <span class="muted">(${np})</span></label>
@@ -100,9 +106,11 @@ export function renderQuiz(el) {
     if (el.querySelector('#s-med').checked) qs = qs.concat(drugQuestions());
     if (el.querySelector('#s-dose').checked) qs = qs.concat(clozeQuestions());
     if (el.querySelector('#s-perso').checked) qs = qs.concat(customQuestions());
-    if (!qs.length) return toast('Aucune question disponible avec ces choix.');
+    if (!qs.length && !nmil) return toast('Aucune question disponible avec ces choix.');
     const n = +el.querySelector('#n').value;
-    run = { qs: shuffle(qs).slice(0, n), i: 0, ok: 0, wrong: [], done: false };
+    const mil = shuffle(milQuestions()), m = mil.slice(0, Math.ceil(n / 2)), rest = shuffle(qs).slice(0, n - m.length);
+    const pick = m.concat(rest, mil.slice(m.length)).slice(0, n);
+    run = { qs: shuffle(pick), i: 0, ok: 0, wrong: [], done: false };
     playQuiz(el);
   };
 }

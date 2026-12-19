@@ -56,6 +56,7 @@ function home() {
       <div class="progress"><i style="width:${total ? ok / total * 100 : 0}%"></i></div>
       ${rev.length ? `<div class="muted">À revoir :</div><div class="chips">${rev.map(f => `<a class="chip rev" href="#/fiche/${f.id}">${esc(f.title)}</a>`).join('')}</div>` : ''}
       ${p.last && fiche(p.last) ? `<p class="muted">Dernière fiche consultée : <a href="#/fiche/${p.last}">${esc(fiche(p.last).title)}</a></p>` : ''}</div>`;
+  view.insertAdjacentHTML('beforeend', '<p class="muted" style="text-align:center;margin-top:1.2rem">Conception du site : ISG 1G (MP) Arnaud SERRE</p>');
 }
 function partPage(id) {
   const pt = partOf(id); if (!pt) return notFound();
@@ -72,6 +73,28 @@ function liensPage() {
   const L = S.data.custom.links || [];
   view.innerHTML = `<h1 class="page">Liens utiles</h1><p class="muted">Sites externes : ils s’ouvrent dans un nouvel onglet et demandent une connexion internet. Les liens se modifient dans Gestion.</p>` +
     (L.length ? L.map(l => `<a class="card" style="margin:.5rem 0" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><h3>${esc(l.title)} ↗</h3><div class="muted">${esc(l.note || '')}</div><div class="muted">${esc(l.url)}</div></a>`).join('') : '<p>Aucun lien.</p>');
+}
+// Page Credits. Role : affiche les redacteurs du cahier (liste et visas lus dans les donnees du Word) et le credit du site. Appelee par : route (#/credits).
+// Role : transforme le tableau de visas du Word en liste propre (etape, fonction, noms), sans dates ni cases visa vides. Utilise par : creditsPage.
+function visaList(tbl) {
+  const d = document.createElement('div'); d.innerHTML = tbl;
+  const heads = [...d.querySelectorAll('th')].map(t => t.textContent.trim());
+  const cells = [...d.querySelectorAll('tbody td')];
+  const rows = cells.slice(0, 1).map((c, i) => {
+    let fn = '', names = [];
+    c.querySelectorAll('p').forEach(p => { const t = p.textContent.replace(/\u00a0/g, ' ').trim(); if (/^Fonction/.test(t)) fn = t.replace(/^Fonction\s*:\s*/, ''); else if (/^Nom/.test(t)) names.push(t.replace(/^Nom\s*:\s*/, '')); else if (t && !/^(Date|Visa)/.test(t)) names.push(t); });
+    return `<li><b>${esc(heads[i] || '')}</b> : ${names.map(esc).join(', ')}${fn ? ` <span class="muted">(${esc(fn)})</span>` : ''}</li>`;
+  });
+  return `<ul>${rows.join('')}</ul>`;
+}
+function creditsPage() {
+  const m = S.data.meta, fr = m.front || '';
+  const li = (fr.match(/<ul>[\s\S]*?<\/ul>/) || [''])[0];
+  view.innerHTML = `<h1 class="page">Crédits</h1><article class="fiche">
+    <h3>Cahier de bonnes pratiques et recommandations IDE du BMPM</h3>
+    <p><b>Infirmiers ayant participé à la rédaction du cahier d’intervention</b></p>${li}
+    ${visaList((m.cover || {}).visa_table || '')}
+    <p class="muted">${esc(m.unit || '')} · ${esc(m.service || '')}</p></article>`;
 }
 function notFound() { view.innerHTML = '<h1 class="page">Page introuvable</h1><p><a href="#/">Retour au sommaire</a></p>'; }
 
@@ -92,7 +115,24 @@ function fichePage(id) {
   view.querySelector('#b-ok').onclick = () => set('ok'); view.querySelector('#b-rev').onclick = () => set('revoir');
   const vb = view.querySelector('#b-veil');
   if (vb) vb.onclick = () => { const a = view.querySelector('#art'); a.classList.toggle('veil'); vb.textContent = a.classList.contains('veil') ? 'Afficher tout' : 'Masquer pour réviser'; };
+  // mini-sommaire des sous-titres (fiches longues)
+  const hs = [...view.querySelectorAll('#body h3')];
+  if (hs.length >= 3) {
+    const nav = document.createElement('nav'); nav.className = 'toc'; nav.innerHTML = '<b>Dans cette fiche</b>' + hs.map((h, k) => `<a data-h="${k}">${esc(h.textContent.trim())}</a>`).join('');
+    nav.onclick = e => { const a = e.target.closest('a[data-h]'); if (a) hs[+a.dataset.h].scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    view.querySelector('#body').before(nav);
+  }
   view.querySelector('#body').addEventListener('click', e => {
+    // PDF integres : afficher / masquer le lecteur
+    const pb = e.target.closest('.pdfshow');
+    if (pb) { const o = pb.closest('.pdfobj'); const ex = o.querySelector('iframe'); if (ex) { ex.remove(); pb.textContent = 'Afficher ici'; } else { const fr = document.createElement('iframe'); fr.className = 'pdfframe'; fr.src = o.dataset.src; fr.title = 'PDF'; o.appendChild(fr); pb.textContent = 'Masquer'; } return; }
+    // agrandissement des images
+    const im = e.target.closest('img');
+    if (im && !im.closest('a, td, th, li, .sc, .lab') && !view.querySelector('#body[contenteditable]')) {
+      const lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<img alt="">'; lb.firstChild.src = im.src;
+      const close = () => { lb.remove(); document.removeEventListener('keydown', esc2); }; const esc2 = ev => { if (ev.key === 'Escape') close(); };
+      lb.onclick = close; document.addEventListener('keydown', esc2); document.body.appendChild(lb); return;
+    }
     const fp = e.target.closest('section.chap'); if (fp && view.querySelector('#art').classList.contains('veil')) { fp.classList.toggle('show'); return; }
     const a = e.target.closest('a'); if (!a) return;
     const h = a.getAttribute('href') || '';
@@ -128,6 +168,7 @@ function route() {
     case 'admin': return renderAdmin(view);
     case 'pdf': return renderPdfPage(view);
     case 'liens': return liensPage();
+    case 'credits': return creditsPage();
     default: return notFound();
   }
 }

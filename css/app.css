@@ -93,3 +93,50 @@ textarea{min-height:90px}
 .tag.new{background:#e1f4e9;color:var(--ok)}.tag.chg{background:#fdf0d5;color:var(--warn)}.tag.same{background:#eceff3;color:var(--gris)}
 footer.bas{text-align:center;color:var(--gris);font-size:.8rem;padding:1.5rem 1rem 2.5rem}
 @media print{header.top,.bar,.pn,footer.bas,.crumb{display:none!important}body{background:#fff}}
+
+/* ---- Lisibilite et mise en page (v2) ---- */
+body{font-weight:400}
+main{max-width:980px;padding:1rem 1rem 3rem}
+h1.page{font-weight:700;color:var(--bleu-f);letter-spacing:-.01em}
+article.fiche{padding:1.4rem 1.6rem;box-shadow:0 1px 3px rgba(31,77,120,.08);line-height:1.6}
+article.fiche h2.ft{font-style:normal;font-weight:700;color:var(--bleu-f);font-size:1.9rem;border-bottom:3px solid var(--cyan);padding-bottom:.5rem;margin:.1rem 0 1.1rem}
+.fiche h3{font-size:1.2rem;font-weight:700;color:var(--bleu);margin:1.5rem 0 .4rem;padding-bottom:.2rem;border-bottom:1px solid var(--bord)}
+.fiche h4{font-size:1.02rem;font-weight:700;color:var(--bleu-f);margin:1rem 0 .3rem}
+.fiche p{margin:.45rem 0}
+.fiche ul,.fiche ol{margin:.4rem 0;padding-left:1.4rem}
+.fiche li{margin:.2rem 0}
+.fiche blockquote{margin:.6rem 0;padding:.4rem .9rem;border-left:4px solid var(--cyan);background:#f2fbff;border-radius:0 8px 8px 0}
+.fiche blockquote p{margin:.25rem 0}
+/* images centrees, legendes centrees, agrandissement au clic */
+.fiche img{display:block;max-width:100%;height:auto;margin:.7rem auto;border-radius:6px;cursor:zoom-in}
+.fiche td img,.fiche th img,.fiche .sc img,.fiche li img,.fiche .lab img{display:inline;margin:0;cursor:default}
+.fiche p.fig{text-align:center;margin:.8rem 0 .2rem}
+.fiche p.cap{text-align:center;font-size:.92rem;color:var(--gris);margin:.15rem 0 .9rem}
+.fiche .chap p.cap{color:var(--txt)}
+.fiche table{display:table;width:100%;font-size:.93rem}
+.fiche .tw,.fiche table{border-radius:6px}
+.fiche tr:nth-child(even) td{background:#f7fafd}
+.fiche th{background:#e8f1fa;color:var(--bleu-f);font-weight:700}
+.fiche table{display:block;overflow-x:auto}
+.toc{background:#f2f7fc;border:1px solid var(--bord);border-radius:10px;padding:.6rem .9rem;margin:0 0 1rem;font-size:.9rem}
+.toc b{color:var(--bleu-f);margin-right:.4rem}
+.toc a{display:inline-block;margin:.15rem .5rem .15rem 0;padding:.1rem .6rem;border-radius:999px;background:#fff;border:1px solid var(--bord);text-decoration:none;cursor:pointer}
+.toc a:hover{background:var(--bleu);color:#fff;border-color:var(--bleu)}
+.lb{position:fixed;inset:0;z-index:100;background:rgba(10,20,30,.88);display:flex;align-items:center;justify-content:center;padding:1rem;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;background:#fff;border-radius:6px;margin:0}
+.pdfobj{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin:.9rem 0 .2rem;padding:.7rem .9rem;border:1px solid var(--bord);border-left:5px solid var(--ko);border-radius:8px;background:#fff8f7}
+.pdfico{font-weight:700;color:#fff;background:var(--ko);border-radius:4px;padding:.35rem .5rem;font-size:.85rem}
+.pdfbar{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.pdfmiss{border-left-color:var(--warn);background:#fff9ec}
+.pdfmiss p{margin:0}
+.pdfframe{width:100%;height:75vh;border:1px solid var(--bord);border-radius:8px;margin:.3rem 0 .8rem;background:#fff;flex:1 0 100%}
+.pn{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:space-between;margin:1rem 0}
+@media(max-width:640px){
+  main{padding:.6rem .6rem 3rem}
+  article.fiche{padding:1rem .9rem}
+  article.fiche h2.ft{font-size:1.5rem}
+  header.top nav{width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap}
+  header.top nav a{white-space:nowrap}
+  .btn{padding:.6rem 1rem}
+}
+footer.bas a{color:var(--gris)}
