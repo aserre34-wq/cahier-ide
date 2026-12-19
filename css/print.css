@@ -1,0 +1,63 @@
+/* Mise en page du PDF (A4). Reprend le cahier Word : marges 2,5 cm, titres bleu #2E74B5, police Marianne.
+   Utilise par : print.html via paged.js. La date « Mis à jour le » est ajoutee par printdoc.js. */
+@font-face{font-family:Marianne;font-weight:300;src:url(../fonts/Marianne-Light.woff2) format("woff2")}
+@font-face{font-family:Marianne;font-weight:300;font-style:italic;src:url(../fonts/Marianne-Light_Italic.woff2) format("woff2")}
+@font-face{font-family:Marianne;font-weight:400;src:url(../fonts/Marianne-Regular.woff2) format("woff2")}
+@font-face{font-family:Marianne;font-weight:400;font-style:italic;src:url(../fonts/Marianne-Regular_Italic.woff2) format("woff2")}
+@font-face{font-family:Marianne;font-weight:700;src:url(../fonts/Marianne-Bold.woff2) format("woff2")}
+@font-face{font-family:Marianne;font-weight:700;font-style:italic;src:url(../fonts/Marianne-Bold_Italic.woff2) format("woff2")}
+@page{size:A4;margin:25mm 25mm 25mm 25mm;
+  @top-right{content:"Page " counter(page) " sur " counter(pages);font:300 7.5pt Marianne,Arial,sans-serif;color:#666}
+  @bottom-center{content:"Bataillon de Marins-Pompiers de Marseille - Groupement Santé";white-space:nowrap;text-align:center;font:300 7pt Marianne,Arial,sans-serif;color:#222}
+  @bottom-right{font:300 7.5pt Marianne,Arial,sans-serif;color:#222}}
+@page cover{@top-right{content:none}}
+html,body{font-family:Marianne,Arial,sans-serif;font-weight:300;font-size:10pt;line-height:1.25;color:#000;background:#fff}
+h1,h2,h3,h4{color:#2e74b5;font-weight:400;break-after:avoid}
+h1{font-size:16pt;margin:12pt 0 0}
+h2{font-size:16pt;margin:8pt 0 4pt}
+h3{font-size:14pt;margin:8pt 0 4pt}
+h4{font-size:11pt}
+p{margin:0 0 6pt}
+img{max-width:100%;height:auto;break-inside:avoid}
+ul,ol{margin:0 0 6pt;padding-left:18pt}
+li{margin:0 0 2pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0;break-inside:avoid;font-size:9pt}
+td,th{border:.6pt solid #999;padding:2pt 4pt;vertical-align:top}
+.sc{font-variant:small-caps}
+.lab{font-weight:700}
+.nb{text-align:center}
+.cover{page:cover;break-after:page;text-align:center;height:240mm;position:relative}
+.cover .logo{width:120mm;margin-top:10mm}
+.cover .ctitle{margin-top:78mm;border-top:1pt solid #e00;border-bottom:1pt solid #000;padding:5pt 0}
+.cover .ctitle span{font:400 15pt Marianne,Arial,sans-serif;font-variant:small-caps;color:#000}
+.cover .cmention{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:8.5pt}
+.front{break-after:page}
+.front h1.nb{color:#000;font-size:14pt;font-variant:small-caps}
+.toc{break-before:page;break-after:page}
+.toc div{margin:0;display:block}
+.toc a{color:#000;text-decoration:none;display:block;border-bottom:.5pt dotted #999}
+.toc a::after{content:target-counter(attr(href), page);float:right;background:#fff;padding-left:3pt}
+.toc .t0{margin-top:10pt;font-weight:700;color:#2e74b5}.toc .t0 a{color:#2e74b5}
+.toc .t1{text-align:center;font-weight:700;font-variant:small-caps;margin-top:6pt}
+.toc .t2{padding-left:10pt;font-size:9.5pt}
+.parttitle,.cattitle{break-before:page;break-after:page;padding-top:90mm}
+.parttitle h1,.cattitle h1{font-size:20pt;margin:0}
+.fiche{break-before:page}
+.fiche h2.ft{text-align:center;font-style:italic;margin-top:0}
+.fiche h2.ft:first-child{margin-top:0}
+.schema{border:1pt solid #00aeef;background:#f2fbff;padding:4pt 8pt;margin:6pt 0;break-inside:auto}
+.schema-t{font-weight:700;color:#1f4d78;font-size:8pt;text-transform:uppercase;letter-spacing:.04em}
+.schema ul{columns:2;column-gap:14pt;margin:3pt 0;padding-left:12pt;font-size:9pt}
+.schema li{break-inside:avoid}
+.nomco{margin:0 0 5pt}
+.chap{border-left:3pt solid var(--c,#9aa8b8);background:var(--bg,#f6f8fa);padding:2pt 6pt 3pt;margin:0 0 4pt}
+.chap.t1{--c:#7b8da3;--bg:#f3f6f9}
+.chap.t2{--c:#2e74b5;--bg:#eef5fc}
+.chap.t3{--c:#00aeef;--bg:#effaff}
+.chap.t4{--c:#e09b1a;--bg:#fff8ec}
+.chap.t5{--c:#d23f3f;--bg:#fff1f1}
+.chap-title{margin:0 0 2pt;font:700 8pt Marianne,Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--c);break-after:avoid}
+.chap p,.chap ul{margin:0 0 3pt}
+.retour{margin-top:10pt;text-align:left;break-before:avoid}
+.retour a{background:#00aeef;color:#fff;text-decoration:none;font:400 8pt Marianne,Arial,sans-serif;padding:3pt 8pt;border-radius:2pt}
+.first{break-before:avoid!important}

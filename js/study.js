@@ -1,0 +1,202 @@
+// Outils de revision : quiz QCM et cartes memoire (medicaments, textes a trous sur les doses, cartes perso).
+// Role : genere les questions a partir du contenu courant (donc a jour apres edition), affiche quiz et cartes,
+// garde les boites de Leitner par appareil. Utilise : store.js. Appele par : app.js (routes #/quiz et #/cartes).
+import { S, sorted, fiche, esc, norm, plain, progress, setProgress, toast } from './store.js';
+
+const rnd = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const clip = (s, n = 130) => s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s;
+const empty = v => !v || /^(\/|aucune?|non|-)\.?$/i.test(v.trim());
+const drugs = () => sorted().filter(f => f.kind === 'therapeutique' && f.fields);
+
+// ---------- Questions sur les medicaments ----------
+const FIELD_Q = {
+  classe: d => `Quelle est la classe pharmaceutique de <b>${esc(d.title)}</b> ?`,
+  presentation: d => `Quelle est la présentation de <b>${esc(d.title)}</b> ?`,
+  delai: d => `Quel est le délai d’action de <b>${esc(d.title)}</b> ?`,
+  duree: d => `Quelle est la durée d’action de <b>${esc(d.title)}</b> ?`,
+};
+const LIST_Q = {
+  indication: d => `Laquelle de ces situations est une indication de <b>${esc(d.title)}</b> ?`,
+  contre: d => `Laquelle de ces situations est une contre-indication de <b>${esc(d.title)}</b> ?`,
+};
+const items = v => (v || '').split(' ; ').map(x => x.trim().replace(/\.$/, '')).filter(x => x.length > 6 && x.length < 150 && !empty(x));
+const GENERIC = /hypersensibilit|allergie/i;
+
+export function drugQuestions() {
+  const D = drugs(); const out = [];
+  for (const d of D) {
+    for (const k in FIELD_Q) {
+      const v = d.fields[k]; if (empty(v) || v.length > 140) continue;
+      const pool = [...new Set(D.filter(o => o !== d).map(o => o.fields[k]).filter(x => !empty(x) && x.length <= 140 && norm(x) !== norm(v)))];
+      if (pool.length < 3) continue;
+      out.push({ src: 'med', fid: d.id, q: FIELD_Q[k](d), good: v.replace(/\.$/, ''), bad: shuffle(pool).slice(0, 3).map(x => x.replace(/\.$/, '')), explain: clip(v, 200) });
+    }
+    for (const k in LIST_Q) {
+      const own = items(d.fields[k]).filter(x => !GENERIC.test(x)); if (!own.length) continue;
+      const ownText = norm(d.fields[k] || '');
+      const good = own[rnd(own.length)];
+      const pool = [];
+      for (const o of D) if (o !== d) for (const x of items(o.fields[k])) if (!GENERIC.test(x) && !ownText.includes(norm(x).slice(0, 30))) pool.push(x);
+      const uniq = [...new Set(pool)]; if (uniq.length < 3) continue;
+      out.push({ src: 'med', fid: d.id, q: LIST_Q[k](d), good, bad: shuffle(uniq).slice(0, 3), explain: 'Selon la fiche : ' + clip(d.fields[k], 220) });
+    }
+  }
+  return out;
+}
+
+// ---------- Textes a trous sur les doses (protocoles, materiel, fiches techniques) ----------
+const QTY = /(\d+(?:[.,]\d+)?(?:\s?(?:à|-|–)\s?\d+(?:[.,]\d+)?)?)\s?(mg\/kg\/h|mg\/kg|µg\/kg\/min|µg\/kg|mcg\/kg|mg\/h|mg|µg|mcg|g|mL\/kg|mL\/h|mL|ml|J\/kg|J|joules|min|minutes|secondes|sec|s|h|heures|kg|%|mmol\/L|mmHg|bpm|\/min|L\/min|cycles|fois|ans|mois|jours|cm|cmH2O)(?![A-Za-zµ0-9])/;
+let clozeCache = null, clozeKey = '';
+export function clozeItems() {
+  const key = S.data.meta.build + ':' + S.data.fiches.reduce((a, f) => a + (f.html || '').length, 0);
+  if (clozeCache && clozeKey === key) return clozeCache;
+  const out = [];
+  for (const f of sorted()) {
+    if (f.kind === 'therapeutique') continue;
+    const d = document.createElement('div'); d.innerHTML = f.html;
+    d.querySelectorAll('.schema-t').forEach(e => e.remove());
+    for (const el of d.querySelectorAll('li,p')) {
+      if (el.querySelector('li,p,table')) continue;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 30 || t.length > 260) continue;
+      const m = QTY.exec(t); if (!m) continue;
+      if ((t.match(new RegExp(QTY.source, 'g')) || []).length !== 1) continue; // une seule valeur : pas d'ambiguite
+      out.push({ fid: f.id, title: f.title, text: t, ans: m[0], val: m[1], unit: m[2], idx: m.index });
+    }
+  }
+  clozeCache = out; clozeKey = key;
+  return out;
+}
+export function clozeQuestions() {
+  const C = clozeItems(); const out = [];
+  for (const c of C) {
+    const pool = [...new Set(C.filter(o => o.unit === c.unit && norm(o.ans) !== norm(c.ans)).map(o => o.ans))];
+    if (pool.length < 3) continue;
+    out.push({ src: 'dose', fid: c.fid, q: `<span class="muted">${esc(c.title)}</span><br>Complétez : ${esc(c.text.slice(0, c.idx))}<b>[ … ]</b>${esc(c.text.slice(c.idx + c.ans.length))}`, good: c.ans, bad: shuffle(pool).slice(0, 3), explain: c.text });
+  }
+  return out;
+}
+export function customQuestions() {
+  return (S.data.custom.questions || []).filter(x => x.q && x.opts && x.opts.length > 1).map(x => ({ src: 'perso', fid: x.fid || '', q: esc(x.q), good: x.opts[x.ans || 0], bad: x.opts.filter((_, i) => i !== (x.ans || 0)), explain: x.explain || '' }));
+}
+
+// ---------- Quiz ----------
+let run = null;
+export function renderQuiz(el) {
+  if (run && run.i < run.qs.length) return playQuiz(el);
+  const nm = drugQuestions().length, nd = clozeQuestions().length, np = customQuestions().length;
+  el.innerHTML = `<h1 class="page">Quiz</h1><div class="quiz">
+    <p>Les questions sont créées à partir du contenu actuel du cahier.</p>
+    <label class="f"><input type="checkbox" id="s-med" checked> Fiches médicaments : classe, présentation, délais, indications, contre-indications <span class="muted">(${nm} questions possibles)</span></label>
+    <label class="f"><input type="checkbox" id="s-dose" checked> Doses et valeurs des protocoles (texte à trous) <span class="muted">(${nd})</span></label>
+    <label class="f"><input type="checkbox" id="s-perso" ${np ? 'checked' : ''}> Mes questions <span class="muted">(${np})</span></label>
+    <label class="f">Nombre de questions
+      <select id="n"><option>10</option><option selected>20</option><option>40</option></select></label>
+    <p class="bar"><button class="btn" id="go">Démarrer</button></p>
+    <p class="muted">Les questions sur les doses sont générées automatiquement à partir des phrases du cahier : relisez la phrase d’origine (affichée après la réponse) avant de vous fier à un chiffre.</p></div>`;
+  el.querySelector('#go').onclick = () => {
+    let qs = [];
+    if (el.querySelector('#s-med').checked) qs = qs.concat(drugQuestions());
+    if (el.querySelector('#s-dose').checked) qs = qs.concat(clozeQuestions());
+    if (el.querySelector('#s-perso').checked) qs = qs.concat(customQuestions());
+    if (!qs.length) return toast('Aucune question disponible avec ces choix.');
+    const n = +el.querySelector('#n').value;
+    run = { qs: shuffle(qs).slice(0, n), i: 0, ok: 0, wrong: [], done: false };
+    playQuiz(el);
+  };
+}
+function playQuiz(el) {
+  const r = run;
+  if (r.i >= r.qs.length) {
+    const pg = progress(); pg.wrong = pg.wrong || {}; r.wrong.forEach(w => { if (w.fid) pg.wrong[w.fid] = (pg.wrong[w.fid] || 0) + 1; }); setProgress(pg);
+    el.innerHTML = `<h1 class="page">Résultat</h1><div class="quiz"><p style="font-size:1.4rem"><b>${r.ok} / ${r.qs.length}</b> bonnes réponses</p>
+      ${r.wrong.length ? '<h3>À revoir</h3><ul>' + r.wrong.map(w => `<li>${w.fid && fiche(w.fid) ? `<a href="#/fiche/${w.fid}">${esc(fiche(w.fid).title)}</a> : ` : ''}${w.explain ? esc(w.explain) : ''}</li>`).join('') + '</ul>' : '<p>Aucune erreur.</p>'}
+      <p class="bar"><button class="btn" id="again">Nouveau quiz</button></p></div>`;
+    el.querySelector('#again').onclick = () => { run = null; renderQuiz(el); };
+    return;
+  }
+  const q = r.qs[r.i];
+  const opts = shuffle([q.good, ...q.bad]);
+  el.innerHTML = `<h1 class="page">Quiz</h1><div class="quiz"><div class="progress"><i style="width:${(r.i / r.qs.length) * 100}%"></i></div>
+    <div class="muted">Question ${r.i + 1} / ${r.qs.length}</div><div class="q">${q.q}</div>
+    ${opts.map((o, i) => `<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}
+    <div id="fb"></div></div>`;
+  let answered = false;
+  el.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (answered) return; answered = true;
+    const good = opts[+b.dataset.i] === q.good;
+    el.querySelectorAll('.opt').forEach((x, i) => { if (opts[i] === q.good) x.classList.add('good'); else if (x === b) x.classList.add('bad'); });
+    if (good) r.ok++; else r.wrong.push(q);
+    el.querySelector('#fb').innerHTML = `<p><b>${good ? 'Correct.' : 'Incorrect.'}</b> ${esc(q.explain || '')} ${q.fid && fiche(q.fid) ? `<a href="#/fiche/${q.fid}">Voir la fiche</a>` : ''}</p><button class="btn" id="nx">${r.i + 1 < r.qs.length ? 'Suivant' : 'Voir le résultat'}</button>`;
+    el.querySelector('#nx').onclick = () => { r.i++; playQuiz(el); };
+  });
+}
+
+// ---------- Cartes memoire ----------
+const DAYS = [0, 1, 3, 7, 21];
+function leit() { const p = progress(); p.leitner = p.leitner || {}; return p; }
+function drugCards() {
+  return drugs().map(d => {
+    const d0 = document.createElement('div'); d0.innerHTML = d.html;
+    const first = d0.querySelector('p'); const brand = first && !first.querySelector('.lab') ? first.textContent.trim() : '';
+    const F = d.fields;
+    const ln = (l, k) => F[k] && !empty(F[k]) ? `<p><b>${l}</b> : ${esc(clip(F[k], 260))}</p>` : '';
+    return { key: 'd:' + d.id, fid: d.id, front: `<div class="rec">${esc(d.title)}<div class="muted">${esc(brand)}</div></div>`,
+      back: ln('Classe', 'classe') + ln('Présentation', 'presentation') + ln('Indications', 'indication') + ln('Contre-indications', 'contre') + ln('Délai d’action', 'delai') + ln('Durée d’action', 'duree') + ln('Effets', 'effets') };
+  });
+}
+function clozeCards() {
+  return clozeItems().map((c, i) => ({ key: 'c:' + c.fid + ':' + norm(c.text).slice(0, 40), fid: c.fid,
+    front: `<div class="muted" style="text-align:center">${esc(c.title)}</div><div class="cloze">${esc(c.text.slice(0, c.idx))}<b>[ … ]</b>${esc(c.text.slice(c.idx + c.ans.length))}</div>`,
+    back: `<div class="cloze">${esc(c.text.slice(0, c.idx))}<b>${esc(c.ans)}</b>${esc(c.text.slice(c.idx + c.ans.length))}</div>` }));
+}
+function persoCards() {
+  return (S.data.custom.cards || []).filter(c => c.front).map((c, i) => ({ key: 'p:' + (c.id || i), fid: c.fid || '', front: `<div class="rec">${esc(c.front)}</div>`, back: `<div>${esc(c.back || '').replace(/\n/g, '<br>')}</div>` }));
+}
+let deck = null;
+export function renderCards(el) {
+  if (deck) return playCard(el);
+  const p = leit();
+  const sets = { med: drugCards(), dose: clozeCards(), perso: persoCards() };
+  const due = c => { const s = p.leitner[c.key]; return !s || s.due <= Date.now(); };
+  el.innerHTML = `<h1 class="page">Cartes mémoire</h1><div class="quiz">
+    <p>Révision espacée : une carte réussie revient plus tard, une carte ratée revient vite.</p>
+    <label class="f"><input type="checkbox" id="k-med" checked> Médicaments : nom au recto, fiche de synthèse au verso <span class="muted">(${sets.med.length})</span></label>
+    <label class="f"><input type="checkbox" id="k-dose" checked> Doses des protocoles (texte à trous) <span class="muted">(${sets.dose.length})</span></label>
+    <label class="f"><input type="checkbox" id="k-perso" ${sets.perso.length ? 'checked' : ''}> Mes cartes <span class="muted">(${sets.perso.length})</span></label>
+    <label class="f"><input type="checkbox" id="k-all"> Réviser aussi les cartes pas encore dues</label>
+    <label class="f">Cartes par séance <select id="k-n"><option>10</option><option selected>20</option><option>50</option></select></label>
+    <p class="bar"><button class="btn" id="go">Démarrer</button></p></div>`;
+  el.querySelector('#go').onclick = () => {
+    let cs = [];
+    for (const k of ['med', 'dose', 'perso']) if (el.querySelector('#k-' + k).checked) cs = cs.concat(sets[k]);
+    if (!el.querySelector('#k-all').checked) cs = cs.filter(due);
+    if (!cs.length) return toast('Aucune carte due. Cochez « Réviser aussi les cartes pas encore dues ».');
+    cs.sort((a, b) => (p.leitner[a.key]?.box || 0) - (p.leitner[b.key]?.box || 0) + (Math.random() - .5));
+    deck = { cs: cs.slice(0, +el.querySelector('#k-n').value), i: 0, flip: false, ok: 0 };
+    playCard(el);
+  };
+}
+function playCard(el) {
+  const d = deck;
+  if (d.i >= d.cs.length) {
+    el.innerHTML = `<h1 class="page">Séance terminée</h1><div class="quiz"><p style="font-size:1.3rem"><b>${d.ok} / ${d.cs.length}</b> cartes sues</p><p class="bar"><button class="btn" id="again">Nouvelle séance</button></p></div>`;
+    el.querySelector('#again').onclick = () => { deck = null; renderCards(el); }; return;
+  }
+  const c = d.cs[d.i];
+  el.innerHTML = `<h1 class="page">Cartes mémoire</h1><div class="progress"><i style="width:${(d.i / d.cs.length) * 100}%"></i></div>
+    <div class="muted">Carte ${d.i + 1} / ${d.cs.length} · cliquez pour retourner</div>
+    <div class="flash" id="fl">${d.flip ? c.back : c.front}</div>
+    ${d.flip ? `<div class="bar"><button class="btn ok" id="y">Je savais</button><button class="btn ko" id="n">À revoir</button>${c.fid && fiche(c.fid) ? `<a class="btn sec" href="#/fiche/${c.fid}">Voir la fiche</a>` : ''}</div>` : ''}`;
+  el.querySelector('#fl').onclick = () => { if (!d.flip) { d.flip = true; playCard(el); } };
+  if (d.flip) {
+    const rate = good => {
+      const p = leit(); const s = p.leitner[c.key] || { box: 0 };
+      s.box = good ? Math.min(s.box + 1, DAYS.length - 1) : 0; s.due = Date.now() + DAYS[s.box] * 86400000;
+      p.leitner[c.key] = s; setProgress(p); if (good) d.ok++; d.i++; d.flip = false; playCard(el);
+    };
+    el.querySelector('#y').onclick = () => rate(true); el.querySelector('#n').onclick = () => rate(false);
+  }
+}
+export const resetStudy = () => { run = null; deck = null; };

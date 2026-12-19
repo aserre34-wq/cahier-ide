@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lisez-moi : Cahier IDE SMUR BMPM</title>
+<style>body{font-family:Arial,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1f2933}h1,h2{color:#2e74b5}code{background:#eef3f8;padding:.1rem .35rem;border-radius:4px}.w{background:#fdf0d5;border:1px solid #f0d28c;border-radius:8px;padding:.6rem .9rem}</style></head><body>
+<h1>Cahier IDE SMUR BMPM : site de révision</h1>
+
+<h2>Ouvrir le site sur un ordinateur</h2>
+<ol><li>Décompressez le zip dans un dossier.</li><li>Double-cliquez sur <code>index.html</code>. Il s'ouvre dans votre navigateur (Chrome, Edge, Firefox, Safari). Aucune installation, aucun serveur.</li><li>Gardez le dossier entier : le fichier <code>index.html</code> a besoin des dossiers <code>img</code>, <code>data</code>, <code>js</code>, <code>css</code> et <code>fonts</code>.</li></ol>
+
+<h2>Ouvrir le site sur un téléphone</h2>
+<p>Un téléphone ne sait pas ouvrir un dossier de fichiers comme un ordinateur. Il faut une adresse web (https://…). Pour cela, le dossier doit être déposé sur un hébergement web.</p>
+<ul><li><b>GitHub Pages</b> : adresse en github.io, gratuit. Sur un compte gratuit, le site est public (voir l'avertissement).</li>
+<li><b>Hébergement interne</b> (intranet de l'unité, ou un hébergeur web avec mot de passe) : adapté si la diffusion doit rester restreinte.</li></ul>
+<p>Une fois en ligne, le site marche dans tous les navigateurs. Il se met en cache à la première visite, donc il fonctionne ensuite sans réseau. Sur téléphone, « Ajouter à l'écran d'accueil » crée une icône.</p>
+<p class="w"><b>Attention :</b> sur un hébergement public, toute personne ayant l'adresse peut lire les fiches, les schémas et les numéros de téléphone du cahier, réservé au personnel infirmier du SMUR BMPM. Vérifiez que la diffusion est autorisée avant de publier.</p>
+
+<h2>Publier sur GitHub Pages</h2>
+<ol><li>Créez un dépôt GitHub et envoyez-y le contenu du dossier (le fichier <code>.nojekyll</code> est déjà là).</li><li>Dépôt, Settings, Pages : « Deploy from a branch », branche <code>main</code>, dossier <code>/ (root)</code>.</li><li>Le site apparaît sur <code>https://&lt;compte&gt;.github.io/&lt;dépôt&gt;/</code>.</li></ol>
+
+<h2>Fonctions</h2>
+<ul><li>Sommaire, fiches, recherche plein texte, suivi « maîtrisée / à revoir ».</li>
+<li>Médicaments : bouton « Masquer pour réviser ».</li>
+<li>Quiz et cartes mémoire, générés depuis les fiches (médicaments et doses), plus vos propres questions et cartes.</li>
+<li>Modifier : éditeur de fiche, création de fiche. Les modifications restent dans le navigateur de l'appareil.</li>
+<li>Gestion : page de garde et versions, liens utiles, export et import JSON, synchronisation avec un export Drupal.</li>
+<li>PDF : onglet « PDF », puis « Enregistrer au format PDF » dans la fenêtre d'impression (A4, marges par défaut, échelle 100 %, sans en-têtes et pieds de page).</li></ul>
+
+<h2>Partager des modifications</h2>
+<p>Gestion, « Exporter » : vous obtenez un fichier JSON. Les autres utilisateurs l'importent dans Gestion (fusion ou remplacement).</p>
+
+<h2>Limites connues</h2>
+<ul><li>Les schémas dessinés dans Word (cases et flèches) ne sont pas reproduits : leur texte apparaît dans un encadré « Éléments du schéma ».</li>
+<li>Les couleurs et surlignages du .docx ne sont pas repris.</li>
+<li>La pagination du PDF diffère de celle du .docx.</li></ul>
+<h2>Synchroniser avec le Drupal</h2><p>Page Gestion, carte « Synchronisation avec le site Drupal » : copiez le script, collez-le dans la console du navigateur sur drupal.smurbmpm.fr (connecté), puis chargez le fichier drupal-export.json obtenu. Le script lit seulement, il ne modifie rien sur le Drupal. Vérifiez les écarts avant d’appliquer.</p></body></html>
