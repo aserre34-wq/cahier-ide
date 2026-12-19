@@ -7,8 +7,10 @@ const q = new URLSearchParams(location.search);
 const st = document.getElementById('status');
 const say = t => { st.firstChild.textContent = t; };
 
+// Renvois internes du site (#/fiche/ID, #/part/ID, #/cat/ID) -> ancres du PDF (#p-ID, #pt-ID, #ct-ID) pour que les liens fonctionnent dans le PDF.
+const links = h => h.replace(/href="#\/fiche\/([^\/"]+)[^"]*"/g, 'href="#p-$1"').replace(/href="#\/part\/([^\/"]+)[^"]*"/g, 'href="#pt-$1"').replace(/href="#\/cat\/([^\/"]+)[^"]*"/g, 'href="#ct-$1"');
 function section(f) {
-  return `<section class="fiche k-${f.kind}" id="p-${f.id}"><h2 class="ft">${esc(f.title)}</h2>${f.html}<p class="retour"><a href="#toc">Retour sommaire</a></p></section>`;
+  return `<section class="fiche k-${f.kind}" id="p-${f.id}"><h2 class="ft">${esc(f.title)}</h2>${links(f.html)}</section>`;
 }
 function compose(D) {
   const m = D.meta; const date = q.get('date') || m.updated || today();
@@ -56,7 +58,7 @@ function compose(D) {
     const { html, date } = compose(S.data);
     document.getElementById('doc').innerHTML = html;
     document.querySelector('#doc > section').classList.add('first');
-    const dateCss = `@page{@bottom-right{content:"Mis à jour le ${date.replace(/["\\]/g, '')}"}}`;
+    const dateCss = '@page{size:A4}';
     say('Chargement des images…');
     await Promise.all([...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })));
     await document.fonts.ready;
@@ -64,6 +66,14 @@ function compose(D) {
     const prev = new Paged.Previewer();
     let n = 0; prev.on('page', () => { n++; if (n % 5 === 0) say('Mise en page : ' + n + ' pages…'); });
     const flow = await prev.preview(document.getElementById('doc').innerHTML, [window.__PRINT_CSS__ ? { 'print.css': window.__PRINT_CSS__ } : 'css/print.css', { 'date.css': dateCss }], document.body);
+    // onglet lateral « Retour sommaire » (lien vers #toc) sur toutes les pages sauf couverture, page de garde et sommaire
+    const pages = document.querySelectorAll('.pagedjs_page');
+    // pied de page a droite sur deux lignes (date de mise a jour, numero de page), comme le cahier
+    pages.forEach((pg, i) => { if (i === 0) return; const f = document.createElement('div'); f.className = 'pfoot'; f.innerHTML = 'Mis à jour le ' + esc(date) + '<br>Page ' + (i + 1) + ' sur ' + pages.length; pg.style.position = 'relative'; pg.appendChild(f); });
+    pages.forEach((pg, i) => {
+      if (i === 0 || pg.querySelector('.cover,.front,.toc')) return;
+      const a = document.createElement('a'); a.className = 'sidetab'; a.href = '#toc'; a.textContent = 'Retour sommaire'; pg.style.position = 'relative'; pg.appendChild(a);
+    });
     document.getElementById('doc').remove();
     window.__pagedDone = flow.total;
     st.innerHTML = 'Document prêt : ' + flow.total + ' pages. <button onclick="print()">Imprimer / Enregistrer en PDF</button>';

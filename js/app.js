@@ -214,5 +214,5 @@ window.addEventListener('hashchange', () => { route(); routeCrumb(); });
 // Sommaire des motifs de depart : defile jusqu'a l'encadre choisi (les ancres # sont deja prises par le routage).
 // Utilise : fiche cat-motifs-de-depart (data-go). Appele par : clic dans la vue.
 document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('[data-go]'); if (!a) return; ev.preventDefault(); const t = document.getElementById(a.dataset.go); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl) { window.__rl = 1; location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { }); }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl) { window.__rl = 1; location.reload(); } }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { }); }
 })();

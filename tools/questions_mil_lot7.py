@@ -1,0 +1,29 @@
+# Lot 7 : questions d'ECG AVEC TRACES (tracés simules originaux de img/ecg, voir ecg_gen.py). Ajoute au data/questions-mil.js (champ img). Idempotent (filtre lot==7). A lancer depuis site/tools apres le lot 6.
+import json
+P="../data/questions-mil.js"
+s=open(P,encoding="utf-8").read(); base=json.loads(s[s.index("=")+1:].rstrip().rstrip(";"))
+base=[x for x in base if x.get("lot")!=7]
+E_="Électrocardiographie classique (tracé simulé)"
+def R(img,q,good,bad,exp,cas="Tracé simulé en dérivation II, 25 mm/s (1 gros carreau = 0,2 s).",th="ECG : tracés"): return (img,th,cas,q,good,bad,exp)
+Q=[
+R("rythme-sinusal-75","Quel est le rythme de ce tracé ?","Rythme sinusal régulier",["Fibrillation atriale","Tachycardie ventriculaire","Bloc auriculo-ventriculaire complet"],"Une onde P précède chaque QRS fin, avec un intervalle R-R régulier d'environ 4 gros carreaux, soit 75 /min."),
+R("tachycardie-sinusale-130","Quel est le rythme de ce tracé ?","Tachycardie sinusale",["Fibrillation ventriculaire","Bradycardie sinusale","Bloc du 2e degré Mobitz I"],"Les QRS sont fins et réguliers, précédés d'une onde P, à une fréquence supérieure à 100 /min."),
+R("bradycardie-sinusale-45","Quel est le rythme de ce tracé ?","Bradycardie sinusale",["Tachycardie sinusale","Flutter auriculaire 2:1","Fibrillation ventriculaire"],"Une onde P précède chaque QRS fin, avec un R-R d'environ 6,5 gros carreaux, soit moins de 60 /min."),
+R("fibrillation-atriale","Quel est le rythme de ce tracé ?","Fibrillation atriale",["Rythme sinusal régulier","Tachycardie ventriculaire","Bloc auriculo-ventriculaire complet"],"Les QRS sont fins, irréguliers, sans onde P identifiable, sur une ligne de base ondulante."),
+R("flutter-2-1","Quel est le rythme de ce tracé ?","Flutter auriculaire avec conduction 2:1",["Tachycardie sinusale","Fibrillation ventriculaire","Bloc du 1er degré"],"L'activité auriculaire est en dents de scie à environ 300 /min, avec un QRS fin tous les deux cycles : 150 /min."),
+R("tachycardie-ventriculaire","Quel est le rythme de ce tracé ?","Tachycardie ventriculaire monomorphe",["Tachycardie sinusale","Fibrillation atriale","Torsade de pointes"],"Les QRS sont larges, réguliers et tous identiques, à une fréquence rapide, sans onde P visible."),
+R("tachycardie-ventriculaire","Quelle est la conduite immédiate ?","Choc électrique externe : rythme choquable",["Atropine","Reprise des compressions seules sans analyse","Aucun choc : rythme non choquable"],"La tachycardie ventriculaire sans pouls est un rythme choquable, comme la fibrillation ventriculaire.",cas="Ce tracé est observé chez un patient inconscient, sans pouls. Rythme simulé, dérivation II."),
+R("fibrillation-ventriculaire","Ce rythme est-il choquable ?","Oui : fibrillation ventriculaire",["Non : asystolie","Non : dissociation électromécanique","Non : bradycardie sinusale"],"L'activité est chaotique, sans QRS identifiable. La fibrillation ventriculaire est un rythme choquable.",cas="Ce tracé est observé chez un patient inconscient, sans pouls. Rythme simulé, dérivation II."),
+R("asystolie","Quel est ce rythme, et est-il choquable ?","Asystolie : non choquable",["Fibrillation ventriculaire : choquable","Tachycardie ventriculaire : choquable","Bradycardie sinusale : choquable"],"La ligne de base est plate. Il faut vérifier les électrodes, les câbles et le gain avant de conclure. L'asystolie est non choquable.",cas="Ce tracé est observé chez un patient inconscient, sans pouls. Rythme simulé, dérivation II."),
+R("bav-1er-degre","Quel est le diagnostic ?","Bloc auriculo-ventriculaire du 1er degré",["Bloc du 2e degré Mobitz I","Bloc auriculo-ventriculaire complet","Rythme sinusal normal"],"Chaque onde P est suivie d'un QRS, mais l'intervalle PR est constant et supérieur à 0,20 s (ici environ 0,30 s)."),
+R("bav-2e-degre-mobitz-1","Quel est le diagnostic ?","Bloc du 2e degré Mobitz I (Wenckebach)",["Bloc du 1er degré","Bloc du 3e degré","Fibrillation atriale"],"L'intervalle PR s'allonge à chaque cycle jusqu'à une onde P bloquée, non suivie de QRS."),
+R("bav-complet","Quel est le diagnostic ?","Bloc auriculo-ventriculaire complet",["Bloc du 1er degré","Bloc du 2e degré Mobitz I","Tachycardie ventriculaire"],"Les ondes P sont régulières et rapides, les QRS larges sont lents, et les deux n'ont aucun lien entre eux."),
+R("trigeminisme-ventriculaire","Quelle est l'anomalie répétée dans ce tracé ?","Une extrasystole ventriculaire tous les trois battements (trigéminisme)",["Une extrasystole ventriculaire tous les deux battements (bigéminisme)","Un bloc de branche permanent","Une fibrillation atriale"],"Deux battements sinusaux fins sont suivis d'un battement prématuré large sans onde P : c'est un trigéminisme ventriculaire."),
+R("torsade-de-pointes","Quel est le rythme de ce tracé ?","Torsade de pointes",["Fibrillation atriale","Rythme sinusal avec artéfact","Tachycardie ventriculaire monomorphe"],"Les QRS larges changent d'amplitude et semblent pivoter autour de la ligne de base. Cette arythmie est favorisée par un QT long."),
+R("hyperkaliemie-ondes-t","Quelle anomalie évoque ce tracé chez un patient insuffisant rénal ?","Une hyperkaliémie",["Une hypokaliémie","Une hypoglycémie","Une hypothermie"],"Les ondes T sont amples, pointues et symétriques. Un ionogramme et une surveillance du rythme sont nécessaires.",cas="Patient insuffisant rénal. Tracé simulé en dérivation II."),
+]
+start=max(int(x["id"].split("-")[1]) for x in base)+1
+for t in Q: assert len(set([t[4]]+t[5]))==4,t[3]
+out=[{"fid":"troubles-du-rythme","id":"mil-%02d"%(start+i),"niveau":"militaire","theme":th,"cas":c,"q":q,"good":g,"bad":b,"source":E_,"explain":e,"aValider":False,"img":"img/ecg/%s.png"%im,"lot":7} for i,(im,th,c,q,g,b,e) in enumerate(Q)]
+open(P,"w",encoding="utf-8").write("window.__QMIL__="+json.dumps(base+out,ensure_ascii=False)+";")
+print(len(base),len(out))

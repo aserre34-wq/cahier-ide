@@ -7,10 +7,9 @@
 @font-face{font-family:Marianne;font-weight:700;src:url(../fonts/Marianne-Bold.woff2) format("woff2")}
 @font-face{font-family:Marianne;font-weight:700;font-style:italic;src:url(../fonts/Marianne-Bold_Italic.woff2) format("woff2")}
 @page{size:A4;margin:25mm 25mm 25mm 25mm;
-  @top-right{content:"Page " counter(page) " sur " counter(pages);font:300 7.5pt Marianne,Arial,sans-serif;color:#666}
   @bottom-center{content:"Bataillon de Marins-Pompiers de Marseille - Groupement Santé";white-space:nowrap;text-align:center;font:300 7pt Marianne,Arial,sans-serif;color:#222}
-  @bottom-right{font:300 7.5pt Marianne,Arial,sans-serif;color:#222}}
-@page cover{@top-right{content:none}}
+}
+@page cover{@bottom-center{content:none}}
 html,body{font-family:Marianne,Arial,sans-serif;font-weight:300;font-size:10pt;line-height:1.25;color:#000;background:#fff}
 h1,h2,h3,h4{color:#2e74b5;font-weight:400;break-after:avoid}
 h1{font-size:16pt;margin:12pt 0 0}
@@ -58,8 +57,7 @@ td,th{border:.6pt solid #999;padding:2pt 4pt;vertical-align:top}
 .chap.t5{--c:#d23f3f;--bg:#fff1f1}
 .chap-title{margin:0 0 2pt;font:700 8pt Marianne,Arial,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--c);break-after:avoid}
 .chap p,.chap ul{margin:0 0 3pt}
-.retour{margin-top:10pt;text-align:left;break-before:avoid}
-.retour a{background:#00aeef;color:#fff;text-decoration:none;font:400 8pt Marianne,Arial,sans-serif;padding:3pt 8pt;border-radius:2pt}
+.sidetab{position:absolute;right:0;top:92mm;width:10mm;height:37mm;background:#00aeef;color:#fff;border-radius:3mm 0 0 3mm;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;transform:rotate(180deg);font:400 9pt Marianne,Arial,sans-serif;text-decoration:none;z-index:50}
 .first{break-before:avoid!important}
 
 /* images centrees, legendes centrees, blocs PDF et sommaire masques */
@@ -67,5 +65,6 @@ img{display:block;margin:4pt auto}
 td img,th img,li img,.sc img,.lab img{display:inline;margin:0}
 p.fig{text-align:center;margin:5pt 0 1pt}
 p.cap{text-align:center;font-size:8.5pt;margin:1pt 0 6pt}
-.pdfobj,.toc,.lb{display:none}
+.pdfobj,.lb{display:none}
 .fig-pdf{text-align:center;margin:6pt 0;break-inside:avoid}.fig-pdf img{max-width:100%;height:auto}
+.pfoot{position:absolute;right:25mm;bottom:11mm;text-align:right;font:300 7.5pt Marianne,Arial,sans-serif;line-height:1.25;color:#222;z-index:40}

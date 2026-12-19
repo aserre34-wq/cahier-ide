@@ -84,7 +84,7 @@ export function customQuestions() {
 // ---------- Questions niveau militaire (cas cliniques sourcees, fichier data/questions-mil.js) ----------
 // Role : fournit les questions redigees a la main, chacune avec sa source. Les questions marquees aValider restent exclues. Appele par : renderQuiz.
 export function milQuestions() {
-  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span>${x.cas ? `<br><i>${sc(x.cas)}</i>` : ''}<br><b>${sc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
+  return (window.__QMIL__ || []).filter(x => !x.aValider).map(x => ({ src: 'mil', fid: x.fid || '', q: `<span class="chip">${esc(x.theme)}</span>${x.cas ? `<br><i>${sc(x.cas)}</i>` : ''}${x.img ? `<p class="ecg"><img src="${x.img}" alt="Tracé ECG simulé"></p>` : ''}<b>${sc(x.q)}</b>`, good: x.good, bad: x.bad, explain: `${x.explain} Source : ${x.source}.` }));
 }
 
 // ---------- Quiz ----------

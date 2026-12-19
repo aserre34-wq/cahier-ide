@@ -27,8 +27,15 @@ const V = 'cahier-%s';
 const FILES = %s;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// Pages, scripts, styles et donnees : reseau d'abord (toujours a jour en ligne), cache en secours (hors ligne). Images et polices : cache d'abord.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  const live = u.origin === location.origin && /(\\/|\\.html|\\.js|\\.css|\\.json|\\.webmanifest)$/.test(u.pathname);
+  if (live) {
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(x => { if (x.status === 200) { const c = x.clone(); caches.open(V).then(k => k.put(e.request, c)); } return x; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request).then(x => { if (x.status === 200 && /\\/pdf\\//.test(e.request.url)) { const c = x.clone(); caches.open(V).then(k => k.put(e.request, c)); } return x; })));
 });
 """ % (build, json.dumps(['./'] + files, ensure_ascii=False))

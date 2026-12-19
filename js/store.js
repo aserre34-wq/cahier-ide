@@ -33,8 +33,9 @@ export async function kvDel(k) {
 const DEFAULT_LINKS = [
   { title: 'Shock or not : jeu d’interprétation d’ECG', url: 'https://aclscertification.org/shock-or-not-ecg-game/', note: 'En anglais. Reconnaître le rythme puis choisir « Shock » ou « Don’t Shock ».' },
   { title: 'Moral Machine', url: 'https://www.moralmachine.net/', note: 'Plateforme de dilemmes moraux (voitures autonomes), pour réfléchir à la décision sous contrainte.' },
-  { title: 'EKG Academy : Essential EKGs for Nurses (25 questions)', url: 'https://ekg.academy/ekg-quiz/6004', note: 'En anglais. Quiz d’interprétation de tracés ECG, 25 questions avec correction.' },
-  { title: 'EKG Academy : EKG Quiz for ACLS (25 questions)', url: 'https://ekg.academy/ekg-quiz/6005', note: 'En anglais. Quiz d’interprétation de tracés ECG, 25 questions avec correction.' }];
+  { title: 'EKG Academy : Essential EKGs for Nurses (25 questions)', url: 'https://ekg.academy/ekg-quiz/6004', note: 'En anglais. Questions d’interprétation de tracés ECG, 25 questions avec correction.' },
+  { title: 'EKG Academy : EKG Quiz for ACLS (25 questions)', url: 'https://ekg.academy/ekg-quiz/6005', note: 'En anglais. Questions de type ACLS (conduite à tenir en arrêt cardiaque et en urgence cardiologique), 25 questions avec correction.' },
+  { title: 'Simul Shock : choquer ou ne pas choquer', url: 'https://simul-shock.firebaseapp.com/', note: 'En anglais. Simulation d’arrêt cardiaque avec défibrillateur manuel : pour chaque rythme, choisir choc immédiat ou pas de choc. Le temps de réaction est mesuré.' }];
 export const S = { data: null, base: null, stale: false };
 
 // Charge le contenu : copie de travail si elle existe, sinon version livree avec le site.
