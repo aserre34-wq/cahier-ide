@@ -157,6 +157,9 @@ function fichePage(id, anchor) {
     const h = a.getAttribute('href') || '';
     if (h.startsWith('#') && !h.startsWith('#/')) {
       e.preventDefault();
+      // Ancre locale (notes de bas de page fn3/fnref3...) : on reste dans la fiche affichee, avant toute recherche dans les autres fiches.
+      const loc = [...view.querySelectorAll('[id]')].find(x => x.id === decodeURIComponent(h.slice(1)));
+      if (loc) { loc.scrollIntoView({ block: 'center' }); return; }
       const key = slug(decodeURIComponent(h.slice(1))); const key2 = slug(a.textContent);
       const t = S.data.fiches.find(x => x.id === key || slug(x.title) === key) || S.data.fiches.find(x => slug(x.title) === key2 || x.id === key2);
       // Repli : on cherche aussi un sous-titre (h2/h3 id) portant ce nom dans toutes les fiches.
