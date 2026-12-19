@@ -63,9 +63,11 @@ function home() {
   view.innerHTML = `<h1 class="page">${esc(S.data.meta.title)}</h1>
     ${S.stale ? '<div class="banner">Une nouvelle version du cahier est livrée avec le site, mais vous avez des modifications locales. Gestion → « Revenir à la version du site » pour la récupérer.</div>' : ''}
     <div class="grid">${S.data.parts.map(pt => {
-      const cats = S.data.categories.filter(c => c.part === pt.id); const n = S.data.fiches.filter(f => f.part === pt.id).length;
-      return `<div class="card"><a href="#/part/${pt.id}" style="text-decoration:none"><h3>${esc(pt.title)}</h3></a><div class="muted">${n} fiche${n > 1 ? 's' : ''}</div>
-        <div class="chips">${pt.id === 'protocoles' ? cats.map(c => `<a class="chip" href="#/cat/${c.id}">${esc(c.title)}</a>`).join('') : ''}</div></div>`;
+      const cats = S.data.categories.filter(c => c.part === pt.id);
+      // Liens de la carte : categories pour les protocoles, fiches pour les autres parties (sans les introductions).
+      const links = pt.id === 'protocoles' ? cats.map(c => `<a class="chip" href="#/cat/${c.id}">${esc(c.title)}</a>`) : sorted().filter(f => f.part === pt.id && f.kind !== 'intro').map(f => `<a class="chip" href="#/fiche/${f.id}">${esc(f.title)}</a>`);
+      return `<div class="card${pt.id === 'therapeutique' ? ' wide' : ''}"><a href="#/part/${pt.id}" style="text-decoration:none"><h3>${esc(pt.title)}</h3></a>
+        <div class="chips${links.length > 20 ? ' sm' : ''}">${links.join('')}</div></div>`;
     }).join('')}</div>
     <div class="card" style="margin-top:.8rem"><b>Ma progression</b> <span class="muted">${ok} / ${total} fiches maîtrisées sur cet appareil</span>
       <div class="progress"><i style="width:${total ? ok / total * 100 : 0}%"></i></div>
@@ -119,7 +121,8 @@ function fichePage(id) {
   const pt = partOf(f.part), c = catOf(f.category);
   const sib = sorted().filter(x => x.part === f.part); const i = sib.findIndex(x => x.id === id);
   const st = status(id);
-  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a> › <a href="#/cat/${c.id}">${esc(c.title)}</a></div>
+  // Fil d'Ariane : Sommaire > Partie > (Categorie si differente de la partie) > Fiche.
+  view.innerHTML = `<div class="crumb"><a href="#/">Sommaire</a> › <a href="#/part/${pt.id}">${esc(pt.title)}</a>${c.title !== pt.title ? ` › <a href="#/cat/${c.id}">${esc(c.title)}</a>` : ''} › <span>${esc(f.title)}</span></div>
     <div class="bar"><span class="status"><button class="btn ${st === 'ok' ? 'ok' : 'sec'}" id="b-ok">✓ Maîtrisée</button><button class="btn ${st === 'revoir' ? 'ko' : 'sec'}" id="b-rev">↻ À revoir</button></span>
       ${f.kind === 'therapeutique' ? '<button class="btn sec" id="b-veil">Masquer pour réviser</button>' : ''}
       <a class="btn sec" href="print.html?fiche=${encodeURIComponent(id)}" target="_blank" rel="noopener">PDF de la fiche</a>

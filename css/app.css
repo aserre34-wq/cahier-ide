@@ -157,3 +157,6 @@ footer.bas a{color:var(--gris)}
 .fiche .motif>ul>li>p{font-weight:600}
 .fiche .motif ul ul li>p{font-weight:400}
 .fiche .motif p.note{margin:.5rem 0;padding:.5rem .75rem;border-left:4px solid #e0a200;background:#fff8e1;border-radius:4px}
+.fiche .mode .tst{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 .1rem;padding-top:.55rem;border-top:1px dashed var(--bord)}.fiche .mode .tst-l{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#6b6b6b}.fiche .mode .tst .btn{font-size:.85rem;padding:.25rem .7rem}.fiche .mode.ko .badge{background:#fbe5e1;color:#8a2a1c}.fiche .mode.ext .badge{background:#e3ecf8;color:#1d4a85}.fiche .tgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:.6rem}.fiche .tgrid .mode{margin:0}
+.fiche p.ou{color:#c62828;text-align:center;font-weight:800;font-size:1.1rem;letter-spacing:.12em;margin:.9rem 0;padding:0;background:none;border:0}.fiche .ou-i{color:#c62828}
+.card.wide{grid-column:1/-1}.chips.sm .chip{font-size:.8rem;padding:.12rem .6rem}
